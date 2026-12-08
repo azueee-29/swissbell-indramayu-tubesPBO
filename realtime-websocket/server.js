@@ -33,6 +33,6 @@ wss.on("connection", (ws) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Pure WebSocket server running on ws://localhost:${PORT}`);
+  console.log(`WebSocket server berjalan di ws://localhost:${PORT}`);
   console.log(`HTTP notify endpoint: http://localhost:${PORT}/notify`);
 });

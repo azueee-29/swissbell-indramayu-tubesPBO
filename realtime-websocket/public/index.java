@@ -1,10 +1,38 @@
-import service.KamarService;
+package public;
 
-public class Index {
-    public static void main(String[] args) {
-        int port = 3000;
-        KamarService wsServer = new KamarService(port);
-        wsServer.start();
-        System.out.println("Menjalankan WebSocket Server pada port " + port + "...");
+import org.java_websocket.client.WebSocketClient;
+import org.java_websocket.handshake.ServerHandshake;
+
+import java.net.URI;
+
+public class index {
+    public static void main(String[] args) throws Exception {
+        String wsUrl = "ws://localhost:8081/ws/kamar";
+        WebSocketClient client = new WebSocketClient(new URI(wsUrl)) {
+            @Override
+            public void onOpen(ServerHandshake handshakedata) {
+                System.out.println("Terhubung ke " + wsUrl);
+                send("{\"event\":\"REQUEST_SNAPSHOT\"}");
+            }
+
+            @Override
+            public void onMessage(String message) {
+                System.out.println("Pesan realtime: " + message);
+            }
+
+            @Override
+            public void onClose(int code, String reason, boolean remote) {
+                System.out.println("Koneksi ditutup (" + code + "): " + reason);
+            }
+
+            @Override
+            public void onError(Exception ex) {
+                System.err.println("Error WebSocket: " + ex.getMessage());
+            }
+        };
+
+        client.connectBlocking();
+        Thread.sleep(5000);
+        client.close();
     }
 }

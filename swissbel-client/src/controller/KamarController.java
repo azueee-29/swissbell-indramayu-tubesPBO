@@ -2,76 +2,71 @@ package controller;
 
 import api.KamarApiClient;
 import model.Kamar;
-import worker.LoadKamarWorker;
 
 import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
+import java.util.List;
+import java.util.function.Consumer;
 
 public class KamarController {
-    private final KamarApiClient apiClient = new KamarApiClient();
+    private final KamarApiClient apiClient;
 
-    public void loadData(DefaultTableModel tableModel) {
-        new LoadKamarWorker(apiClient, tableModel).execute();
+    public KamarController(KamarApiClient apiClient) {
+        this.apiClient = apiClient;
     }
 
-    public void tambahKamar(Kamar k, Runnable onSuccess) {
-        new SwingWorker<Boolean, Void>() {
+    public void loadKamar(Consumer<List<Kamar>> onLoaded, Consumer<String> onError) {
+        new SwingWorker<List<Kamar>, Void>() {
             @Override
-            protected Boolean doInBackground() throws Exception {
-                return apiClient.create(k);
+            protected List<Kamar> doInBackground() throws Exception {
+                return apiClient.getAllKamar();
             }
 
             @Override
             protected void done() {
                 try {
-                    if (get()) {
-                        JOptionPane.showMessageDialog(null, "Kamar berhasil ditambahkan!");
-                        onSuccess.run();
-                    }
-                } catch (Exception e) {
-                    JOptionPane.showMessageDialog(null, "Gagal menambah kamar: " + e.getMessage());
+                    onLoaded.accept(get());
+                } catch (Exception ex) {
+                    onError.accept(ex.getMessage());
                 }
             }
         }.execute();
     }
 
-    public void ubahKamar(Kamar k, Runnable onSuccess) {
-        new SwingWorker<Boolean, Void>() {
+    public void tambahKamar(Kamar kamar, Runnable onSuccess, Consumer<String> onError) {
+        new SwingWorker<Void, Void>() {
             @Override
-            protected Boolean doInBackground() throws Exception {
-                return apiClient.update(k);
+            protected Void doInBackground() throws Exception {
+                apiClient.createKamar(kamar);
+                return null;
             }
 
             @Override
             protected void done() {
                 try {
-                    if (get()) {
-                        JOptionPane.showMessageDialog(null, "Data kamar berhasil diperbarui!");
-                        onSuccess.run();
-                    }
-                } catch (Exception e) {
-                    JOptionPane.showMessageDialog(null, "Gagal mengubah kamar: " + e.getMessage());
+                    get();
+                    onSuccess.run();
+                } catch (Exception ex) {
+                    onError.accept(ex.getMessage());
                 }
             }
         }.execute();
     }
 
-    public void hapusKamar(int idKamar, Runnable onSuccess) {
-        new SwingWorker<Boolean, Void>() {
+    public void ubahStatus(int idKamar, String status, Runnable onSuccess, Consumer<String> onError) {
+        new SwingWorker<Void, Void>() {
             @Override
-            protected Boolean doInBackground() throws Exception {
-                return apiClient.delete(idKamar);
+            protected Void doInBackground() throws Exception {
+                apiClient.updateStatusKamar(idKamar, status);
+                return null;
             }
 
             @Override
             protected void done() {
                 try {
-                    if (get()) {
-                        JOptionPane.showMessageDialog(null, "Kamar berhasil dihapus!");
-                        onSuccess.run();
-                    }
-                } catch (Exception e) {
-                    JOptionPane.showMessageDialog(null, "Gagal menghapus kamar: " + e.getMessage());
+                    get();
+                    onSuccess.run();
+                } catch (Exception ex) {
+                    onError.accept(ex.getMessage());
                 }
             }
         }.execute();

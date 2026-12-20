@@ -1,4 +1,4 @@
-package view.kamar;
+apackage view.kamar;
 
 import controller.KamarController;
 import model.Kamar;
@@ -16,14 +16,19 @@ public class ManajemenKamarPanel extends JPanel {
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
-        JLabel title = new JLabel("Manajemen Data Kamar - Swiss-Belinn Indramayu");
+        JLabel title = new JLabel("Manajemen Data Kamar - Swiss-Belhotel Indramayu");
         title.setFont(new Font("SansSerif", Font.BOLD, 18));
         add(title, BorderLayout.NORTH);
 
-        String[] cols = {"ID", "No. Kamar", "ID Tipe", "Tipe Kamar", "Harga/Malam", "Lantai", "Status", "View", "Connecting"};
+        String[] cols = {
+            "ID", "No. Kamar", "ID Tipe", "Tipe Kamar",
+            "Harga/Malam", "Lantai", "Status", "View", "Connecting"
+        };
         tableModel = new DefaultTableModel(cols, 0) {
             @Override
-            public boolean isCellEditable(int row, int column) { return false; }
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
         };
         table = new JTable(tableModel);
         add(new JScrollPane(table), BorderLayout.CENTER);
@@ -51,15 +56,23 @@ public class ManajemenKamarPanel extends JPanel {
                 JOptionPane.showMessageDialog(this, "Pilih baris kamar terlebih dahulu!");
                 return;
             }
+
+            int idKamar = toInt(tableModel.getValueAt(row, 0));
+            String nomorKamar = toStr(tableModel.getValueAt(row, 1));
+            int idTipe = toInt(tableModel.getValueAt(row, 2));
+            String namaTipe = toStr(tableModel.getValueAt(row, 3));
+            double hargaMalam = toDouble(tableModel.getValueAt(row, 4));
+            int lantai = toInt(tableModel.getValueAt(row, 5));
+            String status = toStr(tableModel.getValueAt(row, 6));
+            String view = toStr(tableModel.getValueAt(row, 7));
+            boolean connecting = "Ya".equalsIgnoreCase(toStr(tableModel.getValueAt(row, 8)))
+                || Boolean.parseBoolean(toStr(tableModel.getValueAt(row, 8)));
+
             Kamar existing = new Kamar(
-                (int) tableModel.getValueAt(row, 0),
-                tableModel.getValueAt(row, 1).toString(),
-                (int) tableModel.getValueAt(row, 2),
-                (int) tableModel.getValueAt(row, 5),
-                tableModel.getValueAt(row, 6).toString(),
-                tableModel.getValueAt(row, 7).toString(),
-                tableModel.getValueAt(row, 8).toString()
+                idKamar, nomorKamar, idTipe, namaTipe,
+                lantai, status, view, connecting, hargaMalam
             );
+
             Frame parent = (Frame) SwingUtilities.getWindowAncestor(this);
             KamarFormDialog dialog = new KamarFormDialog(parent, "Edit Data Kamar", existing);
             dialog.setVisible(true);
@@ -74,8 +87,10 @@ public class ManajemenKamarPanel extends JPanel {
                 JOptionPane.showMessageDialog(this, "Pilih baris kamar yang ingin dihapus!");
                 return;
             }
-            int id = (int) tableModel.getValueAt(row, 0);
-            int confirm = JOptionPane.showConfirmDialog(this, "Yakin ingin menghapus kamar ini?", "Konfirmasi", JOptionPane.YES_NO_OPTION);
+            int id = toInt(tableModel.getValueAt(row, 0));
+            int confirm = JOptionPane.showConfirmDialog(
+                this, "Yakin ingin menghapus kamar ini?", "Konfirmasi", JOptionPane.YES_NO_OPTION
+            );
             if (confirm == JOptionPane.YES_OPTION) {
                 controller.hapusKamar(id, this::refreshTable);
             }
@@ -92,5 +107,28 @@ public class ManajemenKamarPanel extends JPanel {
 
     public void refreshTable() {
         controller.loadData(tableModel);
+    }
+
+    private static String toStr(Object v) {
+        return v == null ? "" : v.toString();
+    }
+
+    private static int toInt(Object v) {
+        if (v instanceof Number n) return n.intValue();
+        try {
+            return Integer.parseInt(toStr(v).trim());
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private static double toDouble(Object v) {
+        if (v instanceof Number n) return n.doubleValue();
+        try {
+            String cleaned = toStr(v).replaceAll("[^0-9.,]", "").replace(",", ".");
+            return cleaned.isBlank() ? 0.0 : Double.parseDouble(cleaned);
+        } catch (Exception e) {
+            return 0.0;
+        }
     }
 }

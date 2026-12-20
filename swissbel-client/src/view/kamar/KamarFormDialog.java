@@ -1,18 +1,19 @@
 package view.kamar;
 
 import model.Kamar;
+
 import javax.swing.*;
 import java.awt.*;
 
 public class KamarFormDialog extends JDialog {
-    private JTextField txtNomorKamar;
-    private JComboBox<String> cbTipe;
-    private JSpinner spLantai;
-    private JComboBox<String> cbStatus;
-    private JComboBox<String> cbView;
-    private JComboBox<String> cbConnecting;
+    private final JTextField txtNomorKamar;
+    private final JComboBox<String> cbTipe;
+    private final JSpinner spLantai;
+    private final JComboBox<String> cbStatus;
+    private final JComboBox<String> cbView;
+    private final JComboBox<String> cbConnecting;
     private boolean saved = false;
-    private Kamar kamar;
+    private final Kamar kamar;
 
     public KamarFormDialog(Frame parent, String title, Kamar existing) {
         super(parent, title, true);
@@ -25,21 +26,27 @@ public class KamarFormDialog extends JDialog {
         JPanel formPanel = new JPanel(new GridLayout(6, 2, 8, 8));
         formPanel.setBorder(BorderFactory.createEmptyBorder(15, 15, 10, 15));
 
-        txtNomorKamar = new JTextField(existing != null ? existing.getNomorKamar() : "");
+        txtNomorKamar = new JTextField(existing != null && existing.getNomorKamar() != null ? existing.getNomorKamar() : "");
         cbTipe = new JComboBox<>(new String[]{
             "1 - Superior", "2 - Deluxe", "3 - Grand Deluxe",
             "4 - Premier", "5 - Junior Suite", "6 - Executive Suite"
         });
-        spLantai = new JSpinner(new SpinnerNumberModel(existing != null ? existing.getLantai() : 1, 1, 5, 1));
+        spLantai = new JSpinner(new SpinnerNumberModel(existing != null && existing.getLantai() > 0 ? existing.getLantai() : 1, 1, 5, 1));
         cbStatus = new JComboBox<>(new String[]{"TERSEDIA", "TERISI", "MAINTENANCE"});
         cbView = new JComboBox<>(new String[]{"City View", "Street View", "Pool View"});
         cbConnecting = new JComboBox<>(new String[]{"Tidak", "Ya"});
 
         if (existing != null) {
-            cbTipe.setSelectedIndex(Math.max(0, existing.getIdTipe() - 1));
-            cbStatus.setSelectedItem(existing.getStatus());
-            cbView.setSelectedItem(existing.getView());
-            cbConnecting.setSelectedItem(existing.getConnectingRoom());
+            if (existing.getIdTipe() > 0) {
+                cbTipe.setSelectedIndex(Math.min(cbTipe.getItemCount() - 1, Math.max(0, existing.getIdTipe() - 1)));
+            }
+            if (existing.getStatus() != null) {
+                cbStatus.setSelectedItem(existing.getStatus());
+            }
+            if (existing.getView() != null) {
+                cbView.setSelectedItem(existing.getView());
+            }
+            cbConnecting.setSelectedItem(existing.isConnectingRoom() ? "Ya" : "Tidak");
         }
 
         formPanel.add(new JLabel("Nomor Kamar:"));
@@ -66,12 +73,14 @@ public class KamarFormDialog extends JDialog {
                 JOptionPane.showMessageDialog(this, "Nomor kamar wajib diisi!");
                 return;
             }
+            String selectedTipe = cbTipe.getSelectedItem().toString();
             kamar.setNomorKamar(txtNomorKamar.getText().trim());
             kamar.setIdTipe(cbTipe.getSelectedIndex() + 1);
+            kamar.setNamaTipe(selectedTipe.replaceFirst("^\\d+\\s*-\\s*", ""));
             kamar.setLantai((int) spLantai.getValue());
             kamar.setStatus(cbStatus.getSelectedItem().toString());
             kamar.setView(cbView.getSelectedItem().toString());
-            kamar.setConnectingRoom(cbConnecting.getSelectedItem().toString());
+            kamar.setConnectingRoom("Ya".equalsIgnoreCase(cbConnecting.getSelectedItem().toString()));
             saved = true;
             dispose();
         });

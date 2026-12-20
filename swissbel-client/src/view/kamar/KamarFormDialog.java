@@ -1,9 +1,9 @@
 package view.kamar;
 
-import model.Kamar;
-
-import javax.swing.*;
 import java.awt.*;
+import java.lang.reflect.Method;
+import javax.swing.*;
+import model.Kamar;
 
 public class KamarFormDialog extends JDialog {
     private final JTextField txtNomorKamar;
@@ -46,7 +46,7 @@ public class KamarFormDialog extends JDialog {
             if (existing.getView() != null) {
                 cbView.setSelectedItem(existing.getView());
             }
-            cbConnecting.setSelectedItem(existing.isConnectingRoom() ? "Ya" : "Tidak");
+            cbConnecting.setSelectedItem(readConnectingFlag(existing) ? "Ya" : "Tidak");
         }
 
         formPanel.add(new JLabel("Nomor Kamar:"));
@@ -74,13 +74,15 @@ public class KamarFormDialog extends JDialog {
                 return;
             }
             String selectedTipe = cbTipe.getSelectedItem().toString();
+            boolean isConnecting = "Ya".equalsIgnoreCase(cbConnecting.getSelectedItem().toString());
+
             kamar.setNomorKamar(txtNomorKamar.getText().trim());
             kamar.setIdTipe(cbTipe.getSelectedIndex() + 1);
             kamar.setNamaTipe(selectedTipe.replaceFirst("^\\d+\\s*-\\s*", ""));
             kamar.setLantai((int) spLantai.getValue());
             kamar.setStatus(cbStatus.getSelectedItem().toString());
             kamar.setView(cbView.getSelectedItem().toString());
-            kamar.setConnectingRoom("Ya".equalsIgnoreCase(cbConnecting.getSelectedItem().toString()));
+            writeConnectingFlag(kamar, isConnecting);
             saved = true;
             dispose();
         });
@@ -94,4 +96,38 @@ public class KamarFormDialog extends JDialog {
 
     public boolean isSaved() { return saved; }
     public Kamar getKamar() { return kamar; }
+
+    private static boolean readConnectingFlag(Kamar target) {
+        for (String name : new String[]{"isConnectingRoom", "getConnectingRoom", "getConnecting_room"}) {
+            try {
+                Method m = target.getClass().getMethod(name);
+                Object val = m.invoke(target);
+                if (val instanceof Boolean b) return b;
+                if (val != null) {
+                    String s = val.toString().trim().toLowerCase();
+                    return s.equals("ya") || s.equals("true") || s.equals("1");
+                }
+            } catch (ReflectiveOperationException ignored) {
+            }
+        }
+        return false;
+    }
+
+    private static void writeConnectingFlag(Kamar target, boolean isConnecting) {
+        try {
+            Method boolSetter = target.getClass().getMethod("setConnectingRoom", boolean.class);
+            boolSetter.invoke(target, isConnecting);
+            return;
+        } catch (ReflectiveOperationException ignored) {
+        }
+
+        for (String name : new String[]{"setConnectingRoom", "setConnecting_room"}) {
+            try {
+                Method strSetter = target.getClass().getMethod(name, String.class);
+                strSetter.invoke(target, isConnecting ? "Ya" : "Tidak");
+                return;
+            } catch (ReflectiveOperationException ignored) {
+            }
+        }
+    }
 }

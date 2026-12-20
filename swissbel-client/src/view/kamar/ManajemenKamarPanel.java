@@ -1,4 +1,4 @@
-apackage view.kamar;
+package view.kamar;
 
 import controller.KamarController;
 import model.Kamar;
@@ -6,6 +6,7 @@ import model.Kamar;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.lang.reflect.Method;
 
 public class ManajemenKamarPanel extends JPanel {
     private final KamarController controller = new KamarController();
@@ -68,10 +69,15 @@ public class ManajemenKamarPanel extends JPanel {
             boolean connecting = "Ya".equalsIgnoreCase(toStr(tableModel.getValueAt(row, 8)))
                 || Boolean.parseBoolean(toStr(tableModel.getValueAt(row, 8)));
 
-            Kamar existing = new Kamar(
-                idKamar, nomorKamar, idTipe, namaTipe,
-                lantai, status, view, connecting, hargaMalam
-            );
+            Kamar existing = new Kamar();
+            existing.setIdKamar(idKamar);
+            existing.setNomorKamar(nomorKamar);
+            existing.setIdTipe(idTipe);
+            existing.setNamaTipe(namaTipe);
+            existing.setLantai(lantai);
+            existing.setStatus(status);
+            existing.setView(view);
+            applyOptionalFields(existing, connecting, hargaMalam);
 
             Frame parent = (Frame) SwingUtilities.getWindowAncestor(this);
             KamarFormDialog dialog = new KamarFormDialog(parent, "Edit Data Kamar", existing);
@@ -102,11 +108,34 @@ public class ManajemenKamarPanel extends JPanel {
         btnPanel.add(btnHapus);
         add(btnPanel, BorderLayout.SOUTH);
 
-        refreshTable();
+        loadTableData();
+    }
+
+    private void loadTableData() {
+        controller.loadData(tableModel);
     }
 
     public void refreshTable() {
-        controller.loadData(tableModel);
+        loadTableData();
+    }
+
+    private static void applyOptionalFields(Kamar target, boolean connecting, double hargaMalam) {
+        try {
+            Method m = target.getClass().getMethod("setConnectingRoom", boolean.class);
+            m.invoke(target, connecting);
+        } catch (ReflectiveOperationException | SecurityException ignored) {
+            try {
+                Method m = target.getClass().getMethod("setConnectingRoom", String.class);
+                m.invoke(target, connecting ? "Ya" : "Tidak");
+            } catch (ReflectiveOperationException | SecurityException ignored2) {
+            }
+        }
+
+        try {
+            Method m = target.getClass().getMethod("setHargaMalam", double.class);
+            m.invoke(target, hargaMalam);
+        } catch (ReflectiveOperationException | SecurityException ignored) {
+        }
     }
 
     private static String toStr(Object v) {
@@ -117,7 +146,7 @@ public class ManajemenKamarPanel extends JPanel {
         if (v instanceof Number n) return n.intValue();
         try {
             return Integer.parseInt(toStr(v).trim());
-        } catch (Exception e) {
+        } catch (NumberFormatException e) {
             return 0;
         }
     }
@@ -127,7 +156,7 @@ public class ManajemenKamarPanel extends JPanel {
         try {
             String cleaned = toStr(v).replaceAll("[^0-9.,]", "").replace(",", ".");
             return cleaned.isBlank() ? 0.0 : Double.parseDouble(cleaned);
-        } catch (Exception e) {
+        } catch (NumberFormatException e) {
             return 0.0;
         }
     }

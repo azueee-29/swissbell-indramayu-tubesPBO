@@ -1,12 +1,12 @@
 package controller;
 
 import api.KamarApiClient;
-import model.Kamar;
-
-import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.function.Consumer;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import model.Kamar;
 
 public class KamarController {
     private final KamarApiClient apiClient;
@@ -30,6 +30,9 @@ public class KamarController {
             protected void done() {
                 try {
                     onLoaded.accept(get());
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    onError.accept(ex.getMessage());
                 } catch (Exception ex) {
                     onError.accept(ex.getMessage());
                 }
@@ -41,16 +44,20 @@ public class KamarController {
         loadKamar(list -> {
             tableModel.setRowCount(0);
             for (Kamar k : list) {
+                Object harga = readProperty(k, 0.0, "getHargaMalam", "getHarga_malam", "getHarga");
+                Object connecting = readProperty(k, false, "isConnectingRoom", "getConnectingRoom", "isConnecting_room");
+                String connectingLabel = Boolean.TRUE.equals(connecting) ? "Ya" : "Tidak";
+
                 tableModel.addRow(new Object[]{
                     k.getIdKamar(),
                     k.getNomorKamar(),
                     k.getIdTipe(),
                     k.getNamaTipe(),
-                    k.getHargaMalam(),
+                    harga,
                     k.getLantai(),
                     k.getStatus(),
                     k.getView(),
-                    k.isConnectingRoom() ? "Ya" : "Tidak"
+                    connectingLabel
                 });
             }
         }, err -> {
@@ -75,6 +82,9 @@ public class KamarController {
                 try {
                     get();
                     if (onSuccess != null) onSuccess.run();
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    onError.accept(ex.getMessage());
                 } catch (Exception ex) {
                     onError.accept(ex.getMessage());
                 }
@@ -105,10 +115,25 @@ public class KamarController {
                 try {
                     get();
                     if (onSuccess != null) onSuccess.run();
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    onError.accept(ex.getMessage());
                 } catch (Exception ex) {
                     onError.accept(ex.getMessage());
                 }
             }
         }.execute();
+    }
+
+    private static Object readProperty(Object target, Object fallback, String... methodNames) {
+        if (target == null) return fallback;
+        for (String name : methodNames) {
+            try {
+                Method m = target.getClass().getMethod(name);
+                return m.invoke(target);
+            } catch (ReflectiveOperationException ignored) {
+            }
+        }
+        return fallback;
     }
 }

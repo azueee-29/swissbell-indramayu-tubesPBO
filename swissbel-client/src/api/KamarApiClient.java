@@ -94,6 +94,20 @@ public class KamarApiClient {
         }
     }
 
+    public void deleteKamar(int idKamar) throws IOException, InterruptedException {
+        HttpRequest.Builder builder = HttpRequest.newBuilder()
+            .uri(URI.create(BASE_URL + "/kamar/" + idKamar))
+            .DELETE();
+        if (authToken != null && !authToken.isBlank()) {
+            builder.header("Authorization", "Bearer " + authToken);
+        }
+
+        HttpResponse<String> res = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+        if (res.statusCode() < 200 || res.statusCode() >= 300) {
+            throw new IOException("Gagal hapus kamar (HTTP " + res.statusCode() + ")");
+        }
+    }
+
     public void submitPembayaran(String idReservasi, String noReferensi, String metodeBayar, double jumlahBayar)
             throws IOException, InterruptedException {
         String body = gson.toJson(Map.of(

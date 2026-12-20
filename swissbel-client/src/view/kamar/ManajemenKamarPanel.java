@@ -123,18 +123,18 @@ public class ManajemenKamarPanel extends JPanel {
         try {
             Method m = target.getClass().getMethod("setConnectingRoom", boolean.class);
             m.invoke(target, connecting);
-        } catch (ReflectiveOperationException | SecurityException ignored) {
+        } catch (Exception ignored) {
             try {
                 Method m = target.getClass().getMethod("setConnectingRoom", String.class);
                 m.invoke(target, connecting ? "Ya" : "Tidak");
-            } catch (ReflectiveOperationException | SecurityException ignored2) {
+            } catch (Exception ignored2) {
             }
         }
 
         try {
             Method m = target.getClass().getMethod("setHargaMalam", double.class);
             m.invoke(target, hargaMalam);
-        } catch (ReflectiveOperationException | SecurityException ignored) {
+        } catch (Exception ignored) {
         }
     }
 

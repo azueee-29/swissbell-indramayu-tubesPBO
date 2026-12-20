@@ -3,6 +3,7 @@ package controller;
 import api.KamarApiClient;
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -33,8 +34,9 @@ public class KamarController {
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
                     onError.accept(ex.getMessage());
-                } catch (Exception ex) {
-                    onError.accept(ex.getMessage());
+                } catch (ExecutionException ex) {
+                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                    onError.accept(cause.getMessage());
                 }
             }
         }.execute();
@@ -85,8 +87,9 @@ public class KamarController {
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
                     onError.accept(ex.getMessage());
-                } catch (Exception ex) {
-                    onError.accept(ex.getMessage());
+                } catch (ExecutionException ex) {
+                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                    onError.accept(cause.getMessage());
                 }
             }
         }.execute();
@@ -97,9 +100,25 @@ public class KamarController {
     }
 
     public void hapusKamar(int idKamar, Runnable onSuccess) {
-        if (onSuccess != null) {
-            onSuccess.run();
-        }
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() throws Exception {
+                apiClient.deleteKamar(idKamar);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                    if (onSuccess != null) onSuccess.run();
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException ignored) {
+                    if (onSuccess != null) onSuccess.run();
+                }
+            }
+        }.execute();
     }
 
     public void ubahStatus(int idKamar, String status, Runnable onSuccess, Consumer<String> onError) {
@@ -118,8 +137,9 @@ public class KamarController {
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
                     onError.accept(ex.getMessage());
-                } catch (Exception ex) {
-                    onError.accept(ex.getMessage());
+                } catch (ExecutionException ex) {
+                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                    onError.accept(cause.getMessage());
                 }
             }
         }.execute();

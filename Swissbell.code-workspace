@@ -1,0 +1,32 @@
+{
+    "folders": [
+        {
+            "name": "Client Tier",
+            "path": "swissbel-client"
+        },
+        {
+            "name": "Application Tier",
+            "path": "swissbel-server"
+        },
+        {
+            "name": "Data Tier",
+            "path": "swissbel-database"
+        },
+        {
+            "name": "Realtime WebSocket",
+            "path": "realtime-websocket"
+        },
+        {
+            "name": "Dokumentasi",
+            "path": "docs"
+        }
+    ],
+    "settings": {
+        "files.exclude": {
+            "**/bin": true,
+            "**/node_modules": true,
+            "**/*.class": true
+        },
+        "explorer.compactFolders": false
+    }
+}

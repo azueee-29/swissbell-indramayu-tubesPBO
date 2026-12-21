@@ -1,39 +1,69 @@
 package view.akun;
 
+import api.KamarApiClient;
+import view.auth.LoginFrame;
 import view.theme.SwissBelTheme;
 
 import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 
 public class AkunSesiPanel extends JPanel {
-    public AkunSesiPanel(String activeUser) {
-        setLayout(new BorderLayout(0, 12));
+    private final KamarApiClient apiClient;
+    private final String username;
+
+    public AkunSesiPanel() {
+        this("Admin", null);
+    }
+
+    public AkunSesiPanel(String username) {
+        this(username, null);
+    }
+
+    public AkunSesiPanel(KamarApiClient apiClient) {
+        this("Admin", apiClient);
+    }
+
+    public AkunSesiPanel(String username, KamarApiClient apiClient) {
+        this.username = (username == null || username.isBlank()) ? "Admin" : username;
+        this.apiClient = apiClient;
+
+        setLayout(new BorderLayout(0, 14));
         setBackground(SwissBelTheme.BG_CANVAS);
-        setBorder(BorderFactory.createEmptyBorder(18, 20, 18, 20));
+        setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
 
-        JPanel top = new JPanel(new BorderLayout());
-        top.setOpaque(false);
-        JLabel title = new JLabel("Akun Staf & Sesi Login");
+        JLabel title = new JLabel("Akun & Sesi");
         title.setFont(new Font("SansSerif", Font.BOLD, 20));
-        JButton btnAdd = SwissBelTheme.createPrimaryButton("+ Tambah Akun Staf");
-        top.add(title, BorderLayout.WEST);
-        top.add(btnAdd, BorderLayout.EAST);
-
-        DefaultTableModel model = new DefaultTableModel(
-            new Object[]{"Nama Staf", "Jabatan", "Login Terakhir", "Status Sesi"}, 0
-        );
-        model.addRow(new Object[]{activeUser, "Admin / Front Office", "2026-12-20 20:56 WIB", "Aktif"});
-        model.addRow(new Object[]{"Dian Permata", "Resepsionis Pagi", "2026-12-17 07:02 WIB", "Aktif"});
-        model.addRow(new Object[]{"Nadia Putri", "Resepsionis Malam", "2026-12-16 22:00 WIB", "Logout"});
+        add(title, BorderLayout.NORTH);
 
         JPanel card = SwissBelTheme.createCard();
-        card.setLayout(new BorderLayout());
-        JTable table = new JTable(model);
-        table.setRowHeight(28);
-        card.add(new JScrollPane(table), BorderLayout.CENTER);
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
 
-        add(top, BorderLayout.NORTH);
+        JLabel info = new JLabel("Sesi aktif: " + this.username + " • Swiss-Belhotel Indramayu");
+        info.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JButton btnLogout = SwissBelTheme.createGoldButton("Logout");
+        btnLogout.setAlignmentX(Component.LEFT_ALIGNMENT);
+        btnLogout.addActionListener(e -> {
+            if (this.apiClient != null) {
+                this.apiClient.setAuthToken(null);
+            }
+            Window win = SwingUtilities.getWindowAncestor(this);
+            if (win != null) {
+                win.dispose();
+            }
+            new LoginFrame().setVisible(true);
+        });
+
+        JButton btnExit = new JButton("Keluar Aplikasi");
+        btnExit.setAlignmentX(Component.LEFT_ALIGNMENT);
+        btnExit.addActionListener(e -> System.exit(0));
+
+        card.add(info);
+        card.add(Box.createVerticalStrut(16));
+        card.add(btnLogout);
+        card.add(Box.createVerticalStrut(8));
+        card.add(btnExit);
+
         add(card, BorderLayout.CENTER);
     }
 }

@@ -536,41 +536,92 @@ public class ManajemenTamuPanel extends JPanel {
         return (List<Tamu>) m.invoke(apiClient);
     }
 
+    private int resolveTamuId(Tamu t) {
+        if (t == null) return 0;
+        if (t.getIdTamu() > 0) return t.getIdTamu();
+
+        try {
+            List<Tamu> candidates = new ArrayList<>();
+            for (String key : new String[]{t.getNik(), t.getEmail(), t.getNamaLengkap()}) {
+                if (key == null || key.isBlank()) continue;
+                try {
+                    List<Tamu> found = invokeGetAllTamu(key.trim());
+                    if (found != null) candidates.addAll(found);
+                } catch (Exception ignored) {}
+            }
+            for (Tamu c : candidates) {
+                if (c == null || c.getIdTamu() <= 0) continue;
+                if (t.getNik() != null && !t.getNik().isBlank() && t.getNik().trim().equals(safeStr(c.getNik()).trim())) {
+                    return c.getIdTamu();
+                }
+                if (t.getEmail() != null && !t.getEmail().isBlank() && t.getEmail().trim().equalsIgnoreCase(safeStr(c.getEmail()).trim())) {
+                    return c.getIdTamu();
+                }
+            }
+            for (Tamu c : candidates) {
+                if (c != null && c.getIdTamu() > 0
+                    && t.getNamaLengkap() != null && !t.getNamaLengkap().isBlank()
+                    && t.getNamaLengkap().trim().equalsIgnoreCase(safeStr(c.getNamaLengkap()).trim())) {
+                    return c.getIdTamu();
+                }
+            }
+        } catch (Exception ignored) {}
+        return 0;
+    }
+
     private boolean invokeCreateTamu(Tamu t) throws Exception {
         try {
             Method m = apiClient.getClass().getMethod("create", Tamu.class);
             Object res = m.invoke(apiClient, t);
             if (res instanceof Tamu created) {
-                t.setIdTamu(created.getIdTamu());
+                if (created.getIdTamu() > 0) t.setIdTamu(created.getIdTamu());
                 return true;
             }
             return !(res instanceof Boolean) || (Boolean) res;
         } catch (NoSuchMethodException ignored) {}
         Method m = apiClient.getClass().getMethod("createTamu", Tamu.class);
         Object res = m.invoke(apiClient, t);
+        if (res instanceof Tamu created && created.getIdTamu() > 0) {
+            t.setIdTamu(created.getIdTamu());
+        }
         return !(res instanceof Boolean) || (Boolean) res;
     }
 
     private boolean invokeUpdateTamu(Tamu t) throws Exception {
+        int id = resolveTamuId(t);
+        if (id <= 0) {
+            throw new IllegalArgumentException("ID tamu tidak valid (0) saat update");
+        }
+        t.setIdTamu(id);
+
         try {
             Method m = apiClient.getClass().getMethod("update", int.class, Tamu.class);
-            Object res = m.invoke(apiClient, t.getIdTamu(), t);
+            Object res = m.invoke(apiClient, id, t);
             if (res instanceof Tamu updated) {
-                t.setIdTamu(updated.getIdTamu());
+                if (updated.getIdTamu() > 0) t.setIdTamu(updated.getIdTamu());
                 return true;
             }
             return !(res instanceof Boolean) || (Boolean) res;
         } catch (NoSuchMethodException ignored) {}
         Method m = apiClient.getClass().getMethod("updateTamu", Tamu.class);
         Object res = m.invoke(apiClient, t);
+        if (res instanceof Tamu updated && updated.getIdTamu() > 0) {
+            t.setIdTamu(updated.getIdTamu());
+        }
         return !(res instanceof Boolean) || (Boolean) res;
     }
 
     private boolean invokeDeleteTamu(Tamu t) throws Exception {
+        int id = resolveTamuId(t);
+        if (id <= 0) {
+            throw new IllegalArgumentException("ID tamu tidak valid");
+        }
+        t.setIdTamu(id);
+
         for (String name : new String[]{"delete", "deleteTamu"}) {
             try {
                 Method m = apiClient.getClass().getMethod(name, int.class);
-                Object res = m.invoke(apiClient, t.getIdTamu());
+                Object res = m.invoke(apiClient, id);
                 return !(res instanceof Boolean) || (Boolean) res;
             } catch (NoSuchMethodException ignored) {}
         }

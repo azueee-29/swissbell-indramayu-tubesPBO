@@ -1,8 +1,8 @@
-// Bagian: View / UI Panel (Java Swing + CRUD Penuh + SwingWorker)
 package view.kamar;
 
 import api.KamarApiClient;
 import java.awt.*;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.text.NumberFormat;
 import java.util.ArrayList;
@@ -201,7 +201,6 @@ public class ManajemenKamarPanel extends JPanel {
         btnDelete.setEnabled(enabled);
     }
 
-    // Bagian: Read (Asynchronous via SwingWorker)
     public void refreshRoomsAsync() {
         setActionsEnabled(false);
         String oldText = btnRefresh.getText();
@@ -222,7 +221,10 @@ public class ManajemenKamarPanel extends JPanel {
                     cache.addAll(get());
                     renderTable();
                 } catch (Exception ex) {
-                    JOptionPane.showMessageDialog(ManajemenKamarPanel.this, "Gagal memuat kamar: " + ex.getMessage());
+                    JOptionPane.showMessageDialog(
+                        ManajemenKamarPanel.this,
+                        "Gagal memuat kamar: " + rootMessage(ex)
+                    );
                 } finally {
                     btnRefresh.setText(oldText);
                     setActionsEnabled(true);
@@ -238,7 +240,7 @@ public class ManajemenKamarPanel extends JPanel {
                 List<Kamar> list = invokeGetAllKamar();
                 if (list != null) cache.addAll(list);
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Gagal memuat kamar: " + ex.getMessage());
+                JOptionPane.showMessageDialog(this, "Gagal memuat kamar: " + rootMessage(ex));
             }
         }
         renderTable();
@@ -291,14 +293,12 @@ public class ManajemenKamarPanel extends JPanel {
         lblCleaning.setText(String.valueOf(cleaning));
     }
 
-    // Bagian: Create
     private void addRoomDialog() {
         Kamar form = openKamarForm(null);
         if (form == null) return;
         saveRoomAsync(form, false);
     }
 
-    // Bagian: Update (Edit Semua Field)
     private void editSelectedRoom() {
         int r = table.getSelectedRow();
         if (r < 0 || r >= filteredCache.size()) {
@@ -311,7 +311,6 @@ public class ManajemenKamarPanel extends JPanel {
         saveRoomAsync(updated, true);
     }
 
-    // Bagian: Update Status Cepat
     private void changeStatusSelected() {
         int r = table.getSelectedRow();
         if (r < 0 || r >= filteredCache.size()) {
@@ -345,7 +344,7 @@ public class ManajemenKamarPanel extends JPanel {
                     if (apiClient == null) return true;
                     return invokeUpdateStatusOrRoom(copy, nextStatus);
                 } catch (Exception ex) {
-                    errorMsg = ex.getMessage();
+                    errorMsg = rootMessage(ex);
                     return false;
                 }
             }
@@ -353,7 +352,13 @@ public class ManajemenKamarPanel extends JPanel {
             @Override
             protected void done() {
                 setActionsEnabled(true);
-                if (Boolean.TRUE.equals(safeGet(this))) {
+                boolean ok = false;
+                try {
+                    ok = Boolean.TRUE.equals(get());
+                } catch (Exception ex) {
+                    errorMsg = rootMessage(ex);
+                }
+                if (ok) {
                     target.setStatus(nextStatus);
                     renderTable();
                     JOptionPane.showMessageDialog(ManajemenKamarPanel.this, "Status kamar berhasil diperbarui.");
@@ -369,7 +374,6 @@ public class ManajemenKamarPanel extends JPanel {
         }.execute();
     }
 
-    // Bagian: Delete
     private void deleteSelectedRoom() {
         int r = table.getSelectedRow();
         if (r < 0 || r >= filteredCache.size()) {
@@ -395,7 +399,7 @@ public class ManajemenKamarPanel extends JPanel {
                     if (apiClient == null) return true;
                     return invokeDeleteKamar(target);
                 } catch (Exception ex) {
-                    errorMsg = ex.getMessage();
+                    errorMsg = rootMessage(ex);
                     return false;
                 }
             }
@@ -403,7 +407,13 @@ public class ManajemenKamarPanel extends JPanel {
             @Override
             protected void done() {
                 setActionsEnabled(true);
-                if (Boolean.TRUE.equals(safeGet(this))) {
+                boolean ok = false;
+                try {
+                    ok = Boolean.TRUE.equals(get());
+                } catch (Exception ex) {
+                    errorMsg = rootMessage(ex);
+                }
+                if (ok) {
                     cache.remove(target);
                     renderTable();
                     JOptionPane.showMessageDialog(ManajemenKamarPanel.this, "Kamar berhasil dihapus.");
@@ -419,7 +429,6 @@ public class ManajemenKamarPanel extends JPanel {
         }.execute();
     }
 
-    // Bagian: Simpan Create / Update (Asynchronous)
     private void saveRoomAsync(Kamar kamar, boolean isEdit) {
         setActionsEnabled(false);
         new SwingWorker<Boolean, Void>() {
@@ -431,7 +440,7 @@ public class ManajemenKamarPanel extends JPanel {
                     if (apiClient == null) return true;
                     return isEdit ? invokeUpdateKamar(kamar) : invokeCreateKamar(kamar);
                 } catch (Exception ex) {
-                    errorMsg = ex.getMessage();
+                    errorMsg = rootMessage(ex);
                     return false;
                 }
             }
@@ -439,22 +448,18 @@ public class ManajemenKamarPanel extends JPanel {
             @Override
             protected void done() {
                 setActionsEnabled(true);
-                if (Boolean.TRUE.equals(safeGet(this))) {
-                    if (isEdit) {
-                        for (int i = 0; i < cache.size(); i++) {
-                            if (cache.get(i) == kamar || (kamar.getIdKamar() > 0 && cache.get(i).getIdKamar() == kamar.getIdKamar())) {
-                                cache.set(i, kamar);
-                                break;
-                            }
-                        }
-                    } else {
-                        cache.add(0, kamar);
-                    }
-                    renderTable();
+                boolean ok = false;
+                try {
+                    ok = Boolean.TRUE.equals(get());
+                } catch (Exception ex) {
+                    errorMsg = rootMessage(ex);
+                }
+                if (ok) {
                     JOptionPane.showMessageDialog(
                         ManajemenKamarPanel.this,
                         isEdit ? "Data kamar berhasil diperbarui." : "Kamar baru berhasil ditambahkan."
                     );
+                    refreshRoomsAsync();
                 } else {
                     JOptionPane.showMessageDialog(
                         ManajemenKamarPanel.this,
@@ -467,7 +472,6 @@ public class ManajemenKamarPanel extends JPanel {
         }.execute();
     }
 
-    // Bagian: Form Dialog Tambah / Edit Semua Field
     private Kamar openKamarForm(Kamar existing) {
         Window owner = SwingUtilities.getWindowAncestor(this);
         JDialog dialog = new JDialog(owner, existing == null ? "Tambah Kamar" : "Edit Data Kamar", Dialog.ModalityType.APPLICATION_MODAL);
@@ -556,7 +560,6 @@ public class ManajemenKamarPanel extends JPanel {
         return result[0];
     }
 
-    // Bagian: Helper & Kompatibilitas API Client
     private Kamar copyKamar(Kamar src) {
         Kamar copy = new Kamar();
         copy.setIdKamar(src.getIdKamar());
@@ -583,8 +586,23 @@ public class ManajemenKamarPanel extends JPanel {
         try { return Double.parseDouble(alt.replaceAll("[^0-9.]", "")); } catch (Exception e) { return 0; }
     }
 
-    private Boolean safeGet(SwingWorker<Boolean, Void> worker) {
-        try { return worker.get(); } catch (Exception e) { return false; }
+    private String rootMessage(Throwable ex) {
+        Throwable cur = ex;
+        while (cur != null) {
+            if (cur instanceof InvocationTargetException ite && ite.getTargetException() != null) {
+                cur = ite.getTargetException();
+                continue;
+            }
+            if (cur.getCause() != null && (cur.getMessage() == null || cur.getMessage().isBlank())) {
+                cur = cur.getCause();
+                continue;
+            }
+            if (cur.getMessage() != null && !cur.getMessage().isBlank()) {
+                return cur.getMessage();
+            }
+            cur = cur.getCause();
+        }
+        return ex != null ? ex.toString() : "Kesalahan tidak diketahui";
     }
 
     @SuppressWarnings("unchecked")
@@ -604,6 +622,9 @@ public class ManajemenKamarPanel extends JPanel {
             try {
                 Method m = apiClient.getClass().getMethod(name, Kamar.class);
                 Object res = m.invoke(apiClient, k);
+                if (res instanceof Kamar created && created.getIdKamar() > 0) {
+                    k.setIdKamar(created.getIdKamar());
+                }
                 return !(res instanceof Boolean) || (Boolean) res;
             } catch (NoSuchMethodException ignored) {}
         }
@@ -611,6 +632,14 @@ public class ManajemenKamarPanel extends JPanel {
     }
 
     private boolean invokeUpdateKamar(Kamar k) throws Exception {
+        int id = k.getIdKamar() > 0 ? k.getIdKamar() : callInt(k, "getId", "getKamarId");
+        if (id > 0) {
+            try {
+                Method m = apiClient.getClass().getMethod("updateKamar", int.class, Kamar.class);
+                Object res = m.invoke(apiClient, id, k);
+                return !(res instanceof Boolean) || (Boolean) res;
+            } catch (NoSuchMethodException ignored) {}
+        }
         for (String name : new String[]{"updateKamar", "update"}) {
             try {
                 Method m = apiClient.getClass().getMethod(name, Kamar.class);
@@ -618,7 +647,7 @@ public class ManajemenKamarPanel extends JPanel {
                 return !(res instanceof Boolean) || (Boolean) res;
             } catch (NoSuchMethodException ignored) {}
         }
-        throw new NoSuchMethodException("Method updateKamar/update tidak ditemukan di KamarApiClient");
+        throw new NoSuchMethodException("Method updateKamar tidak ditemukan di KamarApiClient");
     }
 
     private boolean invokeDeleteKamar(Kamar k) throws Exception {

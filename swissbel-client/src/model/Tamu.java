@@ -1,7 +1,9 @@
-
 package model;
 
+import com.google.gson.annotations.SerializedName;
+
 public class Tamu {
+    @SerializedName(value = "idTamu", alternate = {"id", "id_tamu"})
     private int idTamu;
     private String namaLengkap;
     private String nik;

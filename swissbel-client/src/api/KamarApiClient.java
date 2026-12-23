@@ -59,7 +59,7 @@ public class KamarApiClient {
             List<Kamar> list = gson.fromJson(res.body(), listType);
             return list != null ? list : Collections.emptyList();
         }
-        throw new IOException("Gagal memuat kamar (HTTP " + res.statusCode() + ")");
+        throw new IOException("Gagal memuat kamar (HTTP " + res.statusCode() + "): " + res.body());
     }
 
     public Kamar createKamar(Kamar kamar) throws IOException, InterruptedException {
@@ -73,9 +73,31 @@ public class KamarApiClient {
 
         HttpResponse<String> res = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
         if (res.statusCode() >= 200 && res.statusCode() < 300) {
+            if (res.body() == null || res.body().isBlank()) {
+                return kamar;
+            }
             return gson.fromJson(res.body(), Kamar.class);
         }
-        throw new IOException("Gagal menambah kamar (HTTP " + res.statusCode() + ")");
+        throw new IOException("Gagal menambah kamar (HTTP " + res.statusCode() + "): " + res.body());
+    }
+
+    public Kamar updateKamar(int idKamar, Kamar kamar) throws IOException, InterruptedException {
+        HttpRequest.Builder builder = HttpRequest.newBuilder()
+            .uri(URI.create(BASE_URL + "/kamar/" + idKamar))
+            .header("Content-Type", "application/json")
+            .PUT(HttpRequest.BodyPublishers.ofString(gson.toJson(kamar)));
+        if (authToken != null && !authToken.isBlank()) {
+            builder.header("Authorization", "Bearer " + authToken);
+        }
+
+        HttpResponse<String> res = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+        if (res.statusCode() >= 200 && res.statusCode() < 300) {
+            if (res.body() == null || res.body().isBlank()) {
+                return kamar;
+            }
+            return gson.fromJson(res.body(), Kamar.class);
+        }
+        throw new IOException("Gagal mengupdate kamar (HTTP " + res.statusCode() + "): " + res.body());
     }
 
     public void updateStatusKamar(int idKamar, String status) throws IOException, InterruptedException {
@@ -90,7 +112,7 @@ public class KamarApiClient {
 
         HttpResponse<String> res = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
         if (res.statusCode() < 200 || res.statusCode() >= 300) {
-            throw new IOException("Gagal ubah status kamar (HTTP " + res.statusCode() + ")");
+            throw new IOException("Gagal ubah status kamar (HTTP " + res.statusCode() + "): " + res.body());
         }
     }
 
@@ -104,30 +126,7 @@ public class KamarApiClient {
 
         HttpResponse<String> res = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
         if (res.statusCode() < 200 || res.statusCode() >= 300) {
-            throw new IOException("Gagal hapus kamar (HTTP " + res.statusCode() + ")");
-        }
-    }
-
-    public void submitPembayaran(String idReservasi, String noReferensi, String metodeBayar, double jumlahBayar)
-            throws IOException, InterruptedException {
-        String body = gson.toJson(Map.of(
-            "id_reservasi", idReservasi,
-            "no_referensi", noReferensi,
-            "metode_bayar", metodeBayar,
-            "jumlah_bayar", jumlahBayar,
-            "status_bayar", "Lunas"
-        ));
-        HttpRequest.Builder builder = HttpRequest.newBuilder()
-            .uri(URI.create(BASE_URL + "/pembayaran"))
-            .header("Content-Type", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofString(body));
-        if (authToken != null && !authToken.isBlank()) {
-            builder.header("Authorization", "Bearer " + authToken);
-        }
-
-        HttpResponse<String> res = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
-        if (res.statusCode() < 200 || res.statusCode() >= 300) {
-            throw new IOException("Gagal simpan pembayaran (HTTP " + res.statusCode() + ")");
+            throw new IOException("Gagal menghapus kamar (HTTP " + res.statusCode() + "): " + res.body());
         }
     }
 }

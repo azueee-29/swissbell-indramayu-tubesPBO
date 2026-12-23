@@ -1,7 +1,5 @@
 package dao;
 
-import model.Tamu;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -9,6 +7,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import model.Tamu;
 
 public class TamuDao {
     public List<Tamu> search(Connection conn, String keyword) throws SQLException {
@@ -50,5 +49,34 @@ public class TamuDao {
             }
         }
         return t;
+    }
+
+    public Tamu update(Connection conn, Tamu t) throws SQLException {
+        if (t == null || t.getId() <= 0) {
+            throw new SQLException("ID tamu tidak valid untuk update");
+        }
+        String sql = "UPDATE tamu SET nama_lengkap = ?, nik = ?, no_telp = ?, email = ?, alamat = ?, jenis_kelamin = ? WHERE id_tamu = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, t.getNamaLengkap());
+            ps.setString(2, t.getNik());
+            ps.setString(3, t.getNoTelp());
+            ps.setString(4, t.getEmail());
+            ps.setString(5, t.getAlamat());
+            ps.setString(6, t.getJenisKelamin());
+            ps.setInt(7, t.getId());
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new SQLException("Tamu dengan id_tamu=" + t.getId() + " tidak ditemukan di database");
+            }
+        }
+        return t;
+    }
+
+    public int delete(Connection conn, int idTamu) throws SQLException {
+        String sql = "DELETE FROM tamu WHERE id_tamu = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idTamu);
+            return ps.executeUpdate();
+        }
     }
 }

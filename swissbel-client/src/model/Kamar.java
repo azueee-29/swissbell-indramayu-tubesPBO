@@ -1,3 +1,4 @@
+
 package model;
 
 public class Kamar {
@@ -17,6 +18,18 @@ public class Kamar {
         this.idKamar = idKamar;
         this.nomorKamar = nomorKamar;
         this.idTipe = idTipe;
+        this.lantai = lantai;
+        this.status = status;
+        this.view = view;
+        this.connectingRoom = connectingRoom;
+    }
+
+    public Kamar(int idKamar, String nomorKamar, int idTipe, String namaTipe, double hargaPerMalam, int lantai, String status, String view, String connectingRoom) {
+        this.idKamar = idKamar;
+        this.nomorKamar = nomorKamar;
+        this.idTipe = idTipe;
+        this.namaTipe = namaTipe;
+        this.hargaPerMalam = hargaPerMalam;
         this.lantai = lantai;
         this.status = status;
         this.view = view;

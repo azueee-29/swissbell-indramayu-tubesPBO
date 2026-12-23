@@ -41,7 +41,7 @@ public class ReservasiPanel extends JPanel {
         setBackground(CREAM_BG);
         setBorder(new EmptyBorder(24, 28, 24, 28));
 
-        // Header + Status Live + CTA kanan
+        
         JLabel title = new JLabel("Reservasi");
         title.setFont(SwissBelTheme.FONT_TITLE);
         title.setForeground(INK_DARK);
@@ -66,7 +66,6 @@ public class ReservasiPanel extends JPanel {
         headerRow.add(titleLeft, BorderLayout.WEST);
         headerRow.add(btnBuat, BorderLayout.EAST);
 
-        // Baris filter chip (sinkron dengan JComboBox filter) + pencarian + aksi operasional
         JPanel toolbar = new JPanel(new BorderLayout(10, 8));
         toolbar.setOpaque(false);
 
@@ -124,7 +123,7 @@ public class ReservasiPanel extends JPanel {
             public void changedUpdate(javax.swing.event.DocumentEvent e) { tampilkan(); }
         });
 
-        // Tabel
+
         table.setRowHeight(44);
         table.setFont(SwissBelTheme.FONT_BODY);
         table.setShowVerticalLines(false);

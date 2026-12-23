@@ -46,8 +46,7 @@ public class PembayaranPanel extends JPanel {
         setLayout(new BorderLayout(0, 16));
         setBackground(CREAM_BG);
         setBorder(new EmptyBorder(24, 28, 24, 28));
-
-        // Heading + Status Live badge (mengikuti referensi)
+        
         JLabel title = new JLabel("Pembayaran");
         title.setFont(SwissBelTheme.FONT_TITLE);
         title.setForeground(INK_DARK);
@@ -74,7 +73,6 @@ public class PembayaranPanel extends JPanel {
         heading.add(subtitle, BorderLayout.CENTER);
         add(heading, BorderLayout.NORTH);
 
-        // Form kiri (tetap memakai txtReservasi, cbMetode, txtJumlah agar tidak mengubah logika)
         JPanel formContent = new JPanel();
         formContent.setLayout(new BoxLayout(formContent, BoxLayout.Y_AXIS));
         formContent.setOpaque(false);
@@ -130,7 +128,6 @@ public class PembayaranPanel extends JPanel {
         hapus.addActionListener(e -> hapus());
         formContent.add(hapus);
 
-        // Tabel kanan
         table.setRowHeight(44);
         table.setFont(SwissBelTheme.FONT_BODY);
         table.setShowVerticalLines(false);

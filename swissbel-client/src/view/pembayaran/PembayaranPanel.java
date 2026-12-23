@@ -1,93 +1,211 @@
 package view.pembayaran;
 
+import java.awt.*;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
 import view.theme.SwissBelTheme;
 
-import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
-import java.awt.*;
-
 public class PembayaranPanel extends JPanel {
-    private final DefaultTableModel historyModel = new DefaultTableModel(
-        new Object[]{"id_pembayaran", "id_reservasi", "no_referensi", "metode_bayar", "jumlah_bayar", "status_bayar"}, 0
-    );
+    private final DefaultTableModel trxModel;
+    private int nextTrxId = 9043;
 
     public PembayaranPanel() {
-        setLayout(new BorderLayout(0, 12));
-        setBackground(SwissBelTheme.BG_CANVAS);
-        setBorder(BorderFactory.createEmptyBorder(18, 20, 18, 20));
+        setLayout(new BorderLayout(0, 16));
+        setBackground(SwissBelTheme.PAGE_BG);
+        setBorder(new EmptyBorder(24, 28, 24, 28));
 
+        JPanel header = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
+        header.setOpaque(false);
         JLabel title = new JLabel("Pembayaran");
-        title.setFont(new Font("SansSerif", Font.BOLD, 20));
-        add(title, BorderLayout.NORTH);
+        title.setFont(SwissBelTheme.FONT_TITLE);
+        title.setForeground(SwissBelTheme.TEXT_PRIMARY);
+        header.add(title);
+        header.add(SwissBelTheme.createBadge("● Status Live", SwissBelTheme.GREEN_BG, SwissBelTheme.GREEN_TEXT));
+        add(header, BorderLayout.NORTH);
 
-        // Kiri: Input Pembayaran
-        JPanel formCard = SwissBelTheme.createCard();
-        formCard.setLayout(new BoxLayout(formCard, BoxLayout.Y_AXIS));
-        formCard.setPreferredSize(new Dimension(360, 0));
+        JPanel body = new JPanel(new GridLayout(1, 2, 20, 0));
+        body.setOpaque(false);
 
-        JComboBox<String> cmbReservasi = new JComboBox<>(new String[]{
-            "SBI-2026-0838 - Kamar 204", "SBI-2026-0841 - Kamar 304"
+        trxModel = new DefaultTableModel(
+            new String[]{"ID Transaksi", "Tamu & Booking", "Metode", "Total", "Status"}, 0
+        ) {
+            @Override
+            public boolean isCellEditable(int row, int col) {
+                return false;
+            }
+        };
+
+        trxModel.addRow(new Object[]{"TRX-9042", "Rina Kusuma (SBI-2026-0841)", "QRIS", "Rp 1.370.000", "Lunas"});
+        trxModel.addRow(new Object[]{"TRX-9041", "Siti Rahmawati (SBI-2026-0835)", "Transfer BCA", "Rp 525.000", "Lunas"});
+        trxModel.addRow(new Object[]{"TRX-9039", "Hendra Wijaya (SBI-2026-0838)", "Kartu Kredit", "Rp 2.530.000", "Menunggu Pelunasan"});
+
+        body.add(buildFormCard());
+        body.add(buildHistoryCard());
+        add(body, BorderLayout.CENTER);
+    }
+
+    private JPanel buildFormCard() {
+        JPanel card = SwissBelTheme.createCard();
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+
+        JLabel h1 = new JLabel("Input Pembayaran Tamu");
+        h1.setFont(SwissBelTheme.FONT_SUBTITLE);
+        h1.setForeground(SwissBelTheme.TEXT_PRIMARY);
+        h1.setAlignmentX(LEFT_ALIGNMENT);
+
+        JLabel sub = new JLabel("Catat pelunasan kamar, deposit, atau tagihan tambahan.");
+        sub.setFont(SwissBelTheme.FONT_SMALL);
+        sub.setForeground(SwissBelTheme.TEXT_MUTED);
+        sub.setAlignmentX(LEFT_ALIGNMENT);
+
+        JLabel lKode = new JLabel("Pilih Kode Reservasi");
+        lKode.setFont(SwissBelTheme.FONT_BODY_BOLD);
+        lKode.setAlignmentX(LEFT_ALIGNMENT);
+
+        JComboBox<String> cbReservasi = new JComboBox<>(new String[]{
+            "SBI-2026-0838 — Hendra Wijaya (Kamar 502)",
+            "SBI-2026-0841 — Rina Kusuma (Kamar 304)"
         });
-        JTextField txtRef = new JTextField("REF-" + System.currentTimeMillis());
-        JTextField txtNominal = new JTextField("2530000");
+        cbReservasi.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        cbReservasi.setAlignmentX(LEFT_ALIGNMENT);
 
-        ButtonGroup metodeGroup = new ButtonGroup();
-        JPanel radioPanel = new JPanel(new GridLayout(2, 2, 6, 6));
-        radioPanel.setOpaque(false);
-        String[] methods = {"QRIS", "Transfer Bank", "Kartu Debit/Kredit", "Tunai"};
-        JRadioButton[] radios = new JRadioButton[methods.length];
-        for (int i = 0; i < methods.length; i++) {
-            radios[i] = new JRadioButton(methods[i], i == 0);
-            radios[i].setOpaque(false);
-            metodeGroup.add(radios[i]);
-            radioPanel.add(radios[i]);
+        JPanel summary = new JPanel(new GridLayout(3, 2, 0, 6));
+        summary.setBackground(SwissBelTheme.SUMMARY_BG);
+        summary.setBorder(new EmptyBorder(12, 14, 12, 14));
+        summary.setMaximumSize(new Dimension(Integer.MAX_VALUE, 100));
+        summary.setAlignmentX(LEFT_ALIGNMENT);
+
+        summary.add(new JLabel("Executive Suite (2 Malam)"));
+        summary.add(new JLabel("Rp 2.300.000", SwingConstants.RIGHT));
+
+        summary.add(new JLabel("Pajak & Layanan (10%)"));
+        summary.add(new JLabel("Rp 230.000", SwingConstants.RIGHT));
+
+        JLabel lTotal = new JLabel("Total Tagihan");
+        lTotal.setFont(SwissBelTheme.FONT_BODY_BOLD);
+        JLabel vTotal = new JLabel("Rp 2.530.000", SwingConstants.RIGHT);
+        vTotal.setFont(new Font("SansSerif", Font.BOLD, 16));
+        vTotal.setForeground(SwissBelTheme.GOLD_TEXT);
+        summary.add(lTotal);
+        summary.add(vTotal);
+
+        JLabel lMetode = new JLabel("Pilih Metode Bayar");
+        lMetode.setFont(SwissBelTheme.FONT_BODY_BOLD);
+        lMetode.setAlignmentX(LEFT_ALIGNMENT);
+
+        JRadioButton rbQris = new JRadioButton("QRIS", true);
+        JRadioButton rbTf   = new JRadioButton("Transfer Bank");
+        JRadioButton rbCC   = new JRadioButton("Kartu Debit/Kredit");
+        JRadioButton rbCash = new JRadioButton("Tunai");
+        ButtonGroup bg = new ButtonGroup();
+        for (JRadioButton rb : new JRadioButton[]{rbQris, rbTf, rbCC, rbCash}) {
+            rb.setBackground(Color.WHITE);
+            bg.add(rb);
         }
 
-        JButton btnConfirm = SwissBelTheme.createPrimaryButton("Konfirmasi Pembayaran");
-        btnConfirm.addActionListener(e -> {
-            String selectedMethod = "QRIS";
-            for (JRadioButton r : radios) {
-                if (r.isSelected()) { selectedMethod = r.getText(); break; }
+        JPanel pMetode = new JPanel(new GridLayout(2, 2, 8, 8));
+        pMetode.setOpaque(false);
+        pMetode.setMaximumSize(new Dimension(Integer.MAX_VALUE, 68));
+        pMetode.setAlignmentX(LEFT_ALIGNMENT);
+        pMetode.add(rbQris);
+        pMetode.add(rbTf);
+        pMetode.add(rbCC);
+        pMetode.add(rbCash);
+
+        JLabel lNom = new JLabel("Nominal Dibayarkan");
+        lNom.setFont(SwissBelTheme.FONT_BODY_BOLD);
+        lNom.setAlignmentX(LEFT_ALIGNMENT);
+
+        JTextField txtNominal = new JTextField("Rp 2.530.000");
+        txtNominal.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        txtNominal.setAlignmentX(LEFT_ALIGNMENT);
+
+        JButton btnKonfirmasi = SwissBelTheme.createPrimaryButton("Konfirmasi Pembayaran");
+        btnKonfirmasi.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        btnKonfirmasi.setAlignmentX(LEFT_ALIGNMENT);
+        btnKonfirmasi.addActionListener(e -> {
+            String nominal = txtNominal.getText().trim();
+            if (nominal.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Nominal pembayaran tidak boleh kosong.");
+                return;
             }
-            historyModel.addRow(new Object[]{
-                historyModel.getRowCount() + 1,
-                cmbReservasi.getSelectedItem(),
-                txtRef.getText().trim(),
-                selectedMethod,
-                "Rp " + txtNominal.getText().trim(),
-                "Lunas"
-            });
+            String metode = rbQris.isSelected() ? "QRIS"
+                : rbTf.isSelected() ? "Transfer Bank"
+                : rbCC.isSelected() ? "Kartu Kredit" : "Tunai";
+            Object selected = cbReservasi.getSelectedItem();
+            String tamu = selected != null ? selected.toString() : "-";
+
+            trxModel.insertRow(0, new Object[]{"TRX-" + (nextTrxId++), tamu, metode, nominal, "Lunas"});
+            JOptionPane.showMessageDialog(this, "Pembayaran berhasil dikonfirmasi!");
         });
 
-        formCard.add(new JLabel("Input Pembayaran Tamu"));
-        formCard.add(Box.createVerticalStrut(10));
-        formCard.add(new JLabel("Pilih Kode Reservasi (id_reservasi)"));
-        formCard.add(cmbReservasi);
-        formCard.add(Box.createVerticalStrut(8));
-        formCard.add(new JLabel("No. Referensi (no_referensi)"));
-        formCard.add(txtRef);
-        formCard.add(Box.createVerticalStrut(8));
-        formCard.add(new JLabel("Metode Bayar (metode_bayar)"));
-        formCard.add(radioPanel);
-        formCard.add(Box.createVerticalStrut(8));
-        formCard.add(new JLabel("Nominal (jumlah_bayar)"));
-        formCard.add(txtNominal);
-        formCard.add(Box.createVerticalStrut(12));
-        formCard.add(btnConfirm);
+        card.add(h1);
+        card.add(Box.createVerticalStrut(4));
+        card.add(sub);
+        card.add(Box.createVerticalStrut(16));
+        card.add(lKode);
+        card.add(Box.createVerticalStrut(6));
+        card.add(cbReservasi);
+        card.add(Box.createVerticalStrut(14));
+        card.add(summary);
+        card.add(Box.createVerticalStrut(16));
+        card.add(lMetode);
+        card.add(Box.createVerticalStrut(6));
+        card.add(pMetode);
+        card.add(Box.createVerticalStrut(14));
+        card.add(lNom);
+        card.add(Box.createVerticalStrut(6));
+        card.add(txtNominal);
+        card.add(Box.createVerticalStrut(18));
+        card.add(btnKonfirmasi);
+        return card;
+    }
 
-        // Kanan: Riwayat Transaksi
-        JPanel tableCard = SwissBelTheme.createCard();
-        tableCard.setLayout(new BorderLayout(0, 8));
-        tableCard.add(new JLabel("Riwayat Transaksi"), BorderLayout.NORTH);
-        historyModel.addRow(new Object[]{1, "SBI-2026-0841", "REF-9042", "QRIS", "Rp 1.370.000", "Lunas"});
-        historyModel.addRow(new Object[]{2, "SBI-2026-0838", "REF-9039", "Kartu Kredit", "Rp 2.530.000", "Menunggu"});
-        JTable table = new JTable(historyModel);
-        table.setRowHeight(28);
-        tableCard.add(new JScrollPane(table), BorderLayout.CENTER);
+    private JPanel buildHistoryCard() {
+        JPanel card = SwissBelTheme.createCard();
+        card.setLayout(new BorderLayout(0, 12));
 
-        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, formCard, tableCard);
-        split.setDividerLocation(370);
-        split.setOpaque(false);
-        add(split, BorderLayout.CENTER);
+        JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
+        JLabel h2 = new JLabel("Riwayat Transaksi");
+        h2.setFont(SwissBelTheme.FONT_SUBTITLE);
+        h2.setForeground(SwissBelTheme.TEXT_PRIMARY);
+        JLabel tgl = new JLabel("Hari ini • 07 Des 2026");
+        tgl.setFont(SwissBelTheme.FONT_SMALL);
+        tgl.setForeground(SwissBelTheme.TEXT_MUTED);
+        top.add(h2, BorderLayout.WEST);
+        top.add(tgl, BorderLayout.EAST);
+
+        JTable table = new JTable(trxModel);
+        table.setRowHeight(40);
+        table.setFont(SwissBelTheme.FONT_BODY);
+        table.getTableHeader().setFont(SwissBelTheme.FONT_BODY_BOLD);
+        table.getTableHeader().setBackground(Color.WHITE);
+        table.setShowVerticalLines(false);
+
+        table.getColumnModel().getColumn(4).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable tbl, Object val, boolean isSelected,
+                                                           boolean hasFocus, int row, int col) {
+                JLabel lbl = (JLabel) super.getTableCellRendererComponent(tbl, val, isSelected, hasFocus, row, col);
+                String status = val != null ? val.toString() : "";
+                lbl.setHorizontalAlignment(CENTER);
+                lbl.setOpaque(true);
+                if ("Lunas".equalsIgnoreCase(status)) {
+                    lbl.setBackground(SwissBelTheme.GREEN_BG);
+                    lbl.setForeground(SwissBelTheme.GREEN_TEXT);
+                } else {
+                    lbl.setBackground(SwissBelTheme.YELLOW_BG);
+                    lbl.setForeground(SwissBelTheme.YELLOW_TEXT);
+                }
+                return lbl;
+            }
+        });
+
+        card.add(top, BorderLayout.NORTH);
+        card.add(new JScrollPane(table), BorderLayout.CENTER);
+        return card;
     }
 }

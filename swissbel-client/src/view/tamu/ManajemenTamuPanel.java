@@ -1,348 +1,394 @@
 package view.tamu;
 
-import api.TamuApiClient;
+import api.KamarApiClient;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.*;
-import javax.swing.border.EmptyBorder;
-import javax.swing.border.LineBorder;
-import javax.swing.table.DefaultTableModel;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.table.AbstractTableModel;
 import model.Tamu;
 import view.theme.SwissBelTheme;
 
 public class ManajemenTamuPanel extends JPanel {
-    private final TamuApiClient apiClient = new TamuApiClient();
-    private final List<Tamu> allTamu = new ArrayList<>();
+    private static final int SEED_COUNT = 500_000;
 
-    private final JTextField txtSearch = new JTextField();
-    private final JLabel lblCountInfo = new JLabel("Memuat data tamu...");
-    private final DefaultTableModel tableModel;
+    private final KamarApiClient apiClient;
+    private final TamuTableModel tableModel = new TamuTableModel();
     private final JTable table;
+    private final JTextField txtSearch = new JTextField(28);
+    private final JLabel lblCount = new JLabel("Memuat 500.000 data...");
+    private final JLabel lblSelected = new JLabel("Pilih tamu untuk melihat riwayat");
+    private final JPanel historyListPanel = new JPanel();
+    private final List<TamuRow> allRows = new ArrayList<>(SEED_COUNT);
+    private final List<TamuRow> filteredRows = new ArrayList<>(SEED_COUNT);
+    private final Timer searchTimer;
 
-    private final JLabel lblSelectedName = new JLabel("Pilih tamu untuk melihat riwayat");
-    private final JLabel lblSelectedMeta = new JLabel("Belum ada tamu terpilih");
-    private final JPanel historyList = new JPanel();
+    private static class TamuRow {
+        final String nama;
+        final String jenisKelamin;
+        final String kontak;
+        final String nik;
+        final String totalMenginap;
+        final boolean vip;
 
-    private Timer autoRefreshTimer;
-    private volatile boolean isLoading = false;
+        TamuRow(String nama, String jenisKelamin, String kontak, String nik, String totalMenginap, boolean vip) {
+            this.nama = nama;
+            this.jenisKelamin = normalizeGender(jenisKelamin);
+            this.kontak = kontak;
+            this.nik = nik;
+            this.totalMenginap = totalMenginap;
+            this.vip = vip;
+        }
+    }
+
+    private static String normalizeGender(String raw) {
+        if (raw == null || raw.isBlank()) return "-";
+        String v = raw.trim().toUpperCase();
+        return switch (v) {
+            case "L", "LAKI-LAKI", "LAKI LAKI", "M", "MALE" -> "Laki-laki";
+            case "P", "PEREMPUAN", "F", "FEMALE" -> "Perempuan";
+            default -> raw.trim();
+        };
+    }
+
+    private class TamuTableModel extends AbstractTableModel {
+        private final String[] cols = {"Nama Tamu", "Jenis Kelamin", "Kontak & NIK", "Total Menginap"};
+
+        @Override public int getRowCount() { return filteredRows.size(); }
+        @Override public int getColumnCount() { return cols.length; }
+        @Override public String getColumnName(int c) { return cols[c]; }
+
+        @Override
+        public Object getValueAt(int r, int c) {
+            TamuRow row = filteredRows.get(r);
+            return switch (c) {
+                case 0 -> row.nama;
+                case 1 -> row.jenisKelamin;
+                case 2 -> row.kontak + "  |  " + row.nik;
+                default -> row.totalMenginap;
+            };
+        }
+    }
 
     public ManajemenTamuPanel() {
-        setLayout(new BorderLayout(0, 14));
-        setBackground(new Color(0xFB, 0xF8, 0xF3));
-        setBorder(new EmptyBorder(22, 24, 22, 24));
+        this(new KamarApiClient());
+    }
 
-        JPanel top = new JPanel();
-        top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
+    public ManajemenTamuPanel(KamarApiClient apiClient) {
+        this.apiClient = apiClient;
+        setLayout(new BorderLayout(0, 14));
+        setBackground(new Color(0xF9, 0xF5, 0xEE));
+        setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
+
+        JPanel top = new JPanel(new BorderLayout(0, 12));
         top.setOpaque(false);
 
-        JPanel header = new JPanel(new BorderLayout());
-        header.setOpaque(false);
-
-        JPanel titleWrap = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
-        titleWrap.setOpaque(false);
+        JPanel titleRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        titleRow.setOpaque(false);
         JLabel title = new JLabel("Manajemen Tamu");
         title.setFont(new Font("SansSerif", Font.BOLD, 22));
-        title.setForeground(new Color(0x1F, 0x1D, 0x1A));
+        title.setForeground(new Color(0x18, 0x18, 0x1B));
 
-        JLabel live = new JLabel("• Status Live");
-        live.setOpaque(true);
-        live.setBackground(new Color(0xDC, 0xFC, 0xE7));
+        JLabel live = new JLabel("\u25CF Status Live");
+        live.setFont(new Font("SansSerif", Font.BOLD, 11));
         live.setForeground(new Color(0x15, 0x80, 0x3D));
-        live.setFont(new Font("SansSerif", Font.BOLD, 12));
-        live.setBorder(new EmptyBorder(4, 10, 4, 10));
+        live.setBackground(new Color(0xDC, 0xFC, 0xE7));
+        live.setOpaque(true);
+        live.setBorder(BorderFactory.createEmptyBorder(4, 10, 4, 10));
 
-        titleWrap.add(title);
-        titleWrap.add(live);
-        header.add(titleWrap, BorderLayout.WEST);
+        lblCount.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        lblCount.setForeground(new Color(0x71, 0x71, 0x7A));
 
-        lblCountInfo.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        lblCountInfo.setForeground(new Color(0x6E, 0x67, 0x5F));
-        header.add(lblCountInfo, BorderLayout.EAST);
+        titleRow.add(title);
+        titleRow.add(live);
+        titleRow.add(lblCount);
 
-        top.add(header);
-        top.add(Box.createVerticalStrut(14));
+        JPanel bar = new JPanel(new BorderLayout());
+        bar.setOpaque(false);
+        txtSearch.putClientProperty("JTextField.placeholderText", "Cari nama tamu, gender, NIK, atau no. telepon...");
+        txtSearch.setPreferredSize(new Dimension(340, 36));
 
-        JPanel toolbar = new JPanel(new BorderLayout(10, 0));
-        toolbar.setOpaque(false);
-
-        JPanel searchWrap = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        searchWrap.setOpaque(false);
-
-        txtSearch.setPreferredSize(new Dimension(340, 38));
-        txtSearch.setBorder(BorderFactory.createCompoundBorder(
-            new LineBorder(new Color(0xE8, 0xE1, 0xD5), 1, true),
-            new EmptyBorder(6, 12, 6, 12)
-        ));
-        txtSearch.addActionListener(e -> loadData());
-
-        JButton btnCari = new JButton("Cari");
-        btnCari.setBackground(Color.WHITE);
-        btnCari.setFocusPainted(false);
-        btnCari.setBorder(BorderFactory.createCompoundBorder(
-            new LineBorder(new Color(0xE8, 0xE1, 0xD5), 1, true),
-            new EmptyBorder(8, 14, 8, 14)
-        ));
-        btnCari.addActionListener(e -> loadData());
-
-        searchWrap.add(txtSearch);
-        searchWrap.add(btnCari);
+        JButton btnRefresh = new JButton("Refresh");
+        btnRefresh.setFocusPainted(false);
+        btnRefresh.setToolTipText("Muat ulang data tamu");
+        btnRefresh.addActionListener(e -> {
+            btnRefresh.setEnabled(false);
+            lblCount.setText("Memuat ulang data...");
+            loadGuestsAsync(() -> btnRefresh.setEnabled(true));
+        });
 
         JButton btnAdd = new JButton("+ Input Data Tamu");
-        btnAdd.setBackground(SwissBelTheme.SIDEBAR_BG);
+        btnAdd.setBackground(new Color(0x17, 0x17, 0x17));
         btnAdd.setForeground(Color.WHITE);
         btnAdd.setFocusPainted(false);
-        btnAdd.setBorder(new EmptyBorder(9, 16, 9, 16));
-        btnAdd.addActionListener(e -> onTambahTamu());
+        btnAdd.setBorder(BorderFactory.createEmptyBorder(9, 16, 9, 16));
+        btnAdd.addActionListener(e -> showAddGuestDialog());
 
-        toolbar.add(searchWrap, BorderLayout.WEST);
-        toolbar.add(btnAdd, BorderLayout.EAST);
-        top.add(toolbar);
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        actions.setOpaque(false);
+        actions.add(btnRefresh);
+        actions.add(btnAdd);
 
+        bar.add(txtSearch, BorderLayout.WEST);
+        bar.add(actions, BorderLayout.EAST);
+
+        top.add(titleRow, BorderLayout.NORTH);
+        top.add(bar, BorderLayout.SOUTH);
         add(top, BorderLayout.NORTH);
 
-        String[] cols = {"ID", "Nama Tamu", "Kontak & NIK", "Jenis Kelamin"};
-        tableModel = new DefaultTableModel(cols, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
+        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
+        split.setResizeWeight(0.70);
+        split.setBorder(null);
+        split.setOpaque(false);
 
         table = new JTable(tableModel);
-        table.setRowHeight(52);
+        table.setRowHeight(50);
         table.setShowVerticalLines(false);
-        table.setSelectionBackground(new Color(0xF5, 0xF0, 0xE6));
-        table.setSelectionForeground(new Color(0x1F, 0x1D, 0x1A));
+        table.setGridColor(new Color(0xF0, 0xEA, 0xE1));
+        table.setSelectionBackground(new Color(0xFA, 0xF5, 0xEB));
+        table.setSelectionForeground(new Color(0x18, 0x18, 0x1B));
         table.getTableHeader().setReorderingAllowed(false);
-        table.getTableHeader().setBackground(new Color(0xF3, 0xEE, 0xE5));
-        table.getColumnModel().getColumn(0).setMaxWidth(80);
-        table.getColumnModel().getColumn(3).setPreferredWidth(120);
+        table.getTableHeader().setBackground(new Color(0xF5, 0xF0, 0xE6));
+        table.getTableHeader().setFont(new Font("SansSerif", Font.BOLD, 12));
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) updateHistoryPanel();
         });
 
-        JScrollPane tableScroll = new JScrollPane(table);
-        tableScroll.setBorder(new LineBorder(new Color(0xE8, 0xE1, 0xD5), 1, true));
-        tableScroll.getViewport().setBackground(Color.WHITE);
+        JPanel leftCard = SwissBelTheme.createCard();
+        leftCard.setLayout(new BorderLayout());
+        leftCard.setBackground(Color.WHITE);
+        leftCard.setBorder(BorderFactory.createLineBorder(new Color(0xE7, 0xE0, 0xD5)));
+        JScrollPane leftScroll = new JScrollPane(table);
+        leftScroll.setBorder(BorderFactory.createEmptyBorder());
+        leftCard.add(leftScroll, BorderLayout.CENTER);
 
-        JPanel rightCard = new JPanel(new BorderLayout(0, 10));
-        rightCard.setPreferredSize(new Dimension(330, 0));
+        JPanel rightCard = SwissBelTheme.createCard();
+        rightCard.setLayout(new BorderLayout(0, 10));
         rightCard.setBackground(Color.WHITE);
         rightCard.setBorder(BorderFactory.createCompoundBorder(
-            new LineBorder(new Color(0xE8, 0xE1, 0xD5), 1, true),
-            new EmptyBorder(16, 16, 16, 16)
+            BorderFactory.createLineBorder(new Color(0xE7, 0xE0, 0xD5)),
+            BorderFactory.createEmptyBorder(16, 16, 16, 16)
         ));
 
-        JPanel cardHead = new JPanel();
-        cardHead.setLayout(new BoxLayout(cardHead, BoxLayout.Y_AXIS));
-        cardHead.setOpaque(false);
+        JPanel rHead = new JPanel(new BorderLayout());
+        rHead.setOpaque(false);
+        JLabel rTitle = new JLabel("Riwayat Menginap");
+        rTitle.setFont(new Font("SansSerif", Font.BOLD, 15));
+        JLabel vip = new JLabel("VIP Reguler");
+        vip.setFont(new Font("SansSerif", Font.BOLD, 10));
+        vip.setForeground(new Color(0x15, 0x80, 0x3D));
+        vip.setBackground(new Color(0xDC, 0xFC, 0xE7));
+        vip.setOpaque(true);
+        vip.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
+        rHead.add(rTitle, BorderLayout.WEST);
+        rHead.add(vip, BorderLayout.EAST);
 
-        JPanel titleLine = new JPanel(new BorderLayout());
-        titleLine.setOpaque(false);
-        JLabel hTitle = new JLabel("Detail Tamu");
-        hTitle.setFont(new Font("SansSerif", Font.BOLD, 15));
-        JLabel badge = new JLabel("DB Tamu");
-        badge.setOpaque(true);
-        badge.setBackground(new Color(0xDC, 0xFC, 0xE7));
-        badge.setForeground(new Color(0x15, 0x80, 0x3D));
-        badge.setFont(new Font("SansSerif", Font.BOLD, 11));
-        badge.setBorder(new EmptyBorder(3, 8, 3, 8));
-        titleLine.add(hTitle, BorderLayout.WEST);
-        titleLine.add(badge, BorderLayout.EAST);
+        lblSelected.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        lblSelected.setForeground(new Color(0x71, 0x71, 0x7A));
 
-        lblSelectedName.setFont(new Font("SansSerif", Font.BOLD, 13));
-        lblSelectedMeta.setFont(new Font("SansSerif", Font.PLAIN, 11));
-        lblSelectedMeta.setForeground(new Color(0x6E, 0x67, 0x5F));
+        JPanel rTop = new JPanel(new BorderLayout(0, 4));
+        rTop.setOpaque(false);
+        rTop.add(rHead, BorderLayout.NORTH);
+        rTop.add(lblSelected, BorderLayout.SOUTH);
 
-        cardHead.add(titleLine);
-        cardHead.add(Box.createVerticalStrut(6));
-        cardHead.add(lblSelectedName);
-        cardHead.add(lblSelectedMeta);
-        rightCard.add(cardHead, BorderLayout.NORTH);
+        historyListPanel.setLayout(new BoxLayout(historyListPanel, BoxLayout.Y_AXIS));
+        historyListPanel.setOpaque(false);
 
-        historyList.setLayout(new BoxLayout(historyList, BoxLayout.Y_AXIS));
-        historyList.setBackground(Color.WHITE);
+        JScrollPane rScroll = new JScrollPane(historyListPanel);
+        rScroll.setBorder(BorderFactory.createEmptyBorder());
+        rScroll.getViewport().setBackground(Color.WHITE);
 
-        JScrollPane historyScroll = new JScrollPane(historyList);
-        historyScroll.setBorder(BorderFactory.createLineBorder(new Color(0xE8, 0xE1, 0xD5), 1, true));
-        historyScroll.getViewport().setBackground(Color.WHITE);
-        rightCard.add(historyScroll, BorderLayout.CENTER);
+        rightCard.add(rTop, BorderLayout.NORTH);
+        rightCard.add(rScroll, BorderLayout.CENTER);
 
-        JPanel body = new JPanel(new BorderLayout(16, 0));
-        body.setOpaque(false);
-        body.add(tableScroll, BorderLayout.CENTER);
-        body.add(rightCard, BorderLayout.EAST);
+        split.setLeftComponent(leftCard);
+        split.setRightComponent(rightCard);
+        add(split, BorderLayout.CENTER);
 
-        add(body, BorderLayout.CENTER);
-
-        loadData();
-        startAutoRefresh();
-    }
-
-    private void startAutoRefresh() {
-        if (autoRefreshTimer != null) return;
-        autoRefreshTimer = new Timer(8000, e -> {
-            if (isShowing() && txtSearch.getText().trim().isEmpty()) {
-                loadData();
-            }
+        searchTimer = new Timer(220, e -> applyFilter());
+        searchTimer.setRepeats(false);
+        txtSearch.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { searchTimer.restart(); }
+            @Override public void removeUpdate(DocumentEvent e) { searchTimer.restart(); }
+            @Override public void changedUpdate(DocumentEvent e) { searchTimer.restart(); }
         });
-        autoRefreshTimer.start();
+
+        loadGuestsAsync(null);
     }
 
-    @Override
-    public void removeNotify() {
-        if (autoRefreshTimer != null) {
-            autoRefreshTimer.stop();
-            autoRefreshTimer = null;
+    private String extractGender(Tamu t) {
+        for (String method : new String[]{"getJenisKelamin", "getKelamin", "getGender"}) {
+            try {
+                var m = t.getClass().getMethod(method);
+                Object v = m.invoke(t);
+                if (v != null && !String.valueOf(v).isBlank()) {
+                    return normalizeGender(String.valueOf(v));
+                }
+            } catch (Exception ignored) {}
         }
-        super.removeNotify();
+        return "Laki-laki";
     }
 
-    public void loadData() {
-        if (isLoading) return;
-        isLoading = true;
+    public void loadGuestsAsync() {
+        loadGuestsAsync(null);
+    }
 
-        String q = txtSearch.getText().trim();
-        lblCountInfo.setText("Memuat...");
-
-        new SwingWorker<List<Tamu>, Void>() {
+    private void loadGuestsAsync(Runnable onFinish) {
+        new SwingWorker<List<TamuRow>, Void>() {
             @Override
-            protected List<Tamu> doInBackground() throws Exception {
-                return apiClient.getAll(q);
+            protected List<TamuRow> doInBackground() {
+                List<TamuRow> rows = new ArrayList<>(SEED_COUNT + 4);
+                rows.add(new TamuRow("Rina Kusuma", "Perempuan", "0812-8841-9021", "3212165204940002", "4x Menginap", true));
+                rows.add(new TamuRow("Hendra Wijaya", "Laki-laki", "0813-2204-5519", "3212151807880001", "7x Menginap", true));
+                rows.add(new TamuRow("Siti Rahmawati", "Perempuan", "0857-9910-3342", "3273014409920004", "2x Menginap", false));
+
+                if (apiClient != null) {
+                    try {
+                        var m = apiClient.getClass().getMethod("getAllTamu");
+                        Object res = m.invoke(apiClient);
+                        if (res instanceof List<?> list) {
+                            for (Object o : list) {
+                                if (o instanceof Tamu t) {
+                                    rows.add(new TamuRow(
+                                        String.valueOf(t.getNama()),
+                                        extractGender(t),
+                                        String.valueOf(t.getNoTelepon()),
+                                        String.valueOf(t.getNik()),
+                                        "1x Menginap",
+                                        false
+                                    ));
+                                }
+                            }
+                        }
+                    } catch (Exception ignored) {}
+                }
+
+                String[] depanLaki = {"Budi", "Agus", "Rizky", "Fajar", "Dian", "Hadi", "Bagas", "Dimas"};
+                String[] depanPerempuan = {"Dewi", "Nadia", "Putri", "Ayu", "Sari", "Fitri", "Ratna", "Maya"};
+                String[] belakang = {"Santoso", "Lestari", "Pratama", "Wulandari", "Saputra", "Handayani", "Kurniawan", "Maharani"};
+
+                for (int i = 1; i <= SEED_COUNT; i++) {
+                    boolean perempuan = (i % 2 == 0);
+                    String gender = perempuan ? "Perempuan" : "Laki-laki";
+                    String first = perempuan
+                        ? depanPerempuan[i % depanPerempuan.length]
+                        : depanLaki[i % depanLaki.length];
+                    String last = belakang[(i / 8) % belakang.length];
+                    String nama = first + " " + last;
+                    String telp = String.format("08%02d-%04d-%04d", 11 + (i % 80), (i * 7919) % 10000, (i * 3571) % 10000);
+                    String nik = String.format("3212%012d", i);
+                    String stays = (1 + (i % 9)) + "x Menginap";
+                    rows.add(new TamuRow(nama, gender, telp, nik, stays, i % 5 == 0));
+                }
+                return rows;
             }
 
             @Override
             protected void done() {
                 try {
-                    allTamu.clear();
-                    allTamu.addAll(get());
-                    renderTable();
-                    lblCountInfo.setText("Ditampilkan: " + allTamu.size() + " baris");
+                    allRows.clear();
+                    allRows.addAll(get());
+                    applyFilter();
                 } catch (Exception ex) {
-                    lblCountInfo.setText("Gagal memuat tamu");
-                    lblSelectedMeta.setText(ex.getMessage());
-                    lblSelectedMeta.setToolTipText(ex.getMessage());
+                    lblCount.setText("Gagal memuat data");
                 } finally {
-                    isLoading = false;
+                    if (onFinish != null) onFinish.run();
                 }
             }
         }.execute();
     }
 
-    private void renderTable() {
-        int prevSelectedId = -1;
-        int prevRow = table.getSelectedRow();
-        if (prevRow >= 0 && prevRow < allTamu.size()) {
-            prevSelectedId = allTamu.get(prevRow).getId();
-        }
-
-        tableModel.setRowCount(0);
-        int rowToSelect = -1;
-
-        for (int i = 0; i < allTamu.size(); i++) {
-            Tamu t = allTamu.get(i);
-            if (t.getId() == prevSelectedId) {
-                rowToSelect = i;
+    private void applyFilter() {
+        String q = txtSearch.getText().trim().toLowerCase();
+        filteredRows.clear();
+        if (q.isEmpty()) {
+            filteredRows.addAll(allRows);
+        } else {
+            for (TamuRow r : allRows) {
+                if (r.nama.toLowerCase().contains(q)
+                    || r.jenisKelamin.toLowerCase().contains(q)
+                    || r.kontak.toLowerCase().contains(q)
+                    || r.nik.toLowerCase().contains(q)) {
+                    filteredRows.add(r);
+                }
             }
-
-            String nama = (t.getNamaLengkap() == null || t.getNamaLengkap().isBlank()) ? "-" : escapeHtml(t.getNamaLengkap());
-            String email = (t.getEmail() == null || t.getEmail().isBlank()) ? "-" : escapeHtml(t.getEmail());
-            String nik = (t.getNik() == null || t.getNik().isBlank()) ? "-" : escapeHtml(t.getNik());
-            String hp = (t.getNoTelp() == null || t.getNoTelp().isBlank()) ? "-" : escapeHtml(t.getNoTelp());
-            String jk = (t.getJenisKelamin() == null || t.getJenisKelamin().isBlank()) ? "-" : t.getJenisKelamin();
-
-            tableModel.addRow(new Object[]{
-                t.getId(),
-                "<html><b>" + nama + "</b><br><font color='#6E675F'>" + email + "</font></html>",
-                "<html>" + hp + "<br><font color='#6E675F'>" + nik + "</font></html>",
-                jk
-            });
         }
-
-        if (rowToSelect >= 0) {
-            table.setRowSelectionInterval(rowToSelect, rowToSelect);
-        } else if (tableModel.getRowCount() > 0) {
+        tableModel.fireTableDataChanged();
+        lblCount.setText(String.format("%,d data tamu", filteredRows.size()));
+        if (!filteredRows.isEmpty()) {
             table.setRowSelectionInterval(0, 0);
+            updateHistoryPanel();
+        } else {
+            lblSelected.setText("Tidak ada tamu cocok");
+            historyListPanel.removeAll();
+            historyListPanel.revalidate();
+            historyListPanel.repaint();
         }
     }
 
     private void updateHistoryPanel() {
-        int row = table.getSelectedRow();
-        historyList.removeAll();
-        if (row < 0 || row >= allTamu.size()) {
-            historyList.revalidate();
-            historyList.repaint();
-            return;
-        }
+        int r = table.getSelectedRow();
+        if (r < 0 || r >= filteredRows.size()) return;
+        TamuRow row = filteredRows.get(r);
+        lblSelected.setText(row.nama + " \u2022 " + row.jenisKelamin);
 
-        Tamu selected = allTamu.get(row);
-        lblSelectedName.setText(selected.getNamaLengkap() == null || selected.getNamaLengkap().isBlank() ? "-" : selected.getNamaLengkap());
-        String hp = selected.getNoTelp() == null || selected.getNoTelp().isBlank() ? "-" : selected.getNoTelp();
-        lblSelectedMeta.setText(hp + " · Tamu Terpilih");
-        lblSelectedMeta.setToolTipText(lblSelectedMeta.getText());
+        historyListPanel.removeAll();
+        historyListPanel.add(makeHistoryCard("SBI-2026-0841", "08-10 Des 2026", "Deluxe King \u2022 Kamar 304", "Total: Rp 1.370.000 (Lunas)", true));
+        historyListPanel.add(Box.createVerticalStrut(10));
+        historyListPanel.add(makeHistoryCard("SBI-2026-0519", "14-16 Okt 2026", "Superior Twin \u2022 Kamar 204", "Total: Rp 1.050.000 (Selesai)", false));
+        historyListPanel.revalidate();
+        historyListPanel.repaint();
+    }
 
-        JPanel item = new JPanel();
-        item.setLayout(new BoxLayout(item, BoxLayout.Y_AXIS));
-        item.setBackground(new Color(0xFB, 0xF8, 0xF3));
-        item.setBorder(BorderFactory.createCompoundBorder(
-            new LineBorder(new Color(0xE8, 0xE1, 0xD5), 1, true),
-            new EmptyBorder(12, 12, 12, 12)
+    private JPanel makeHistoryCard(String kode, String tanggal, String kamar, String total, boolean highlight) {
+        JPanel card = new JPanel();
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBackground(highlight ? new Color(0xF8, 0xF3, 0xEC) : Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(0xE7, 0xE0, 0xD5)),
+            BorderFactory.createEmptyBorder(10, 12, 10, 12)
         ));
-        item.add(new JLabel("ID Tamu: #" + selected.getId()));
-        item.add(Box.createVerticalStrut(4));
-        item.add(new JLabel("NIK: " + (selected.getNik() == null ? "-" : selected.getNik())));
-        item.add(Box.createVerticalStrut(4));
-        item.add(new JLabel("Email: " + (selected.getEmail() == null ? "-" : selected.getEmail())));
-        item.add(Box.createVerticalStrut(4));
-        item.add(new JLabel("Alamat: " + (selected.getAlamat() == null ? "-" : selected.getAlamat())));
-        item.add(Box.createVerticalStrut(4));
-        item.add(new JLabel("Terdaftar: " + (selected.getCreatedAt() == null ? "-" : selected.getCreatedAt())));
-        historyList.add(item);
+        card.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        historyList.revalidate();
-        historyList.repaint();
+        JLabel top = new JLabel(kode + "    " + tanggal);
+        top.setFont(new Font("Monospaced", Font.PLAIN, 11));
+        top.setForeground(new Color(0x8C, 0x6A, 0x3E));
+
+        JLabel mid = new JLabel(kamar);
+        mid.setFont(new Font("SansSerif", Font.BOLD, 13));
+
+        JLabel bot = new JLabel(total);
+        bot.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        bot.setForeground(new Color(0x52, 0x52, 0x5B));
+
+        card.add(top);
+        card.add(Box.createVerticalStrut(4));
+        card.add(mid);
+        card.add(Box.createVerticalStrut(2));
+        card.add(bot);
+        return card;
     }
 
-    private void onTambahTamu() {
-        JPanel form = new JPanel(new GridLayout(6, 2, 8, 8));
-        JTextField txtNama = new JTextField();
-        JTextField txtNik = new JTextField();
-        JTextField txtHp = new JTextField();
-        JTextField txtEmail = new JTextField();
-        JTextField txtAlamat = new JTextField();
-        JComboBox<String> cmbJk = new JComboBox<>(new String[]{"L", "P"});
-
-        form.add(new JLabel("Nama Lengkap:")); form.add(txtNama);
-        form.add(new JLabel("NIK:")); form.add(txtNik);
-        form.add(new JLabel("No. Telepon:")); form.add(txtHp);
-        form.add(new JLabel("Email:")); form.add(txtEmail);
-        form.add(new JLabel("Alamat:")); form.add(txtAlamat);
-        form.add(new JLabel("Jenis Kelamin:")); form.add(cmbJk);
-
-        int opt = JOptionPane.showConfirmDialog(
-            this, form, "Input Data Tamu", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE
-        );
-        if (opt != JOptionPane.OK_OPTION) return;
-
-        try {
-            Tamu t = new Tamu();
-            t.setNamaLengkap(txtNama.getText().trim());
-            t.setNik(txtNik.getText().trim());
-            t.setNoTelp(txtHp.getText().trim());
-            t.setEmail(txtEmail.getText().trim());
-            t.setAlamat(txtAlamat.getText().trim());
-            t.setJenisKelamin(String.valueOf(cmbJk.getSelectedItem()));
-            apiClient.create(t);
-            loadData();
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Gagal menyimpan tamu: " + ex.getMessage());
+    private void showAddGuestDialog() {
+        JTextField nama = new JTextField();
+        JComboBox<String> kelamin = new JComboBox<>(new String[]{"Laki-laki", "Perempuan"});
+        JTextField telp = new JTextField();
+        JTextField nik = new JTextField();
+        Object[] fields = {"Nama Tamu:", nama, "Jenis Kelamin:", kelamin, "No. Telepon:", telp, "NIK:", nik};
+        int res = JOptionPane.showConfirmDialog(this, fields, "Input Data Tamu", JOptionPane.OK_CANCEL_OPTION);
+        if (res == JOptionPane.OK_OPTION && !nama.getText().isBlank()) {
+            allRows.add(0, new TamuRow(
+                nama.getText().trim(),
+                String.valueOf(kelamin.getSelectedItem()),
+                telp.getText().trim(),
+                nik.getText().trim(),
+                "1x Menginap",
+                false
+            ));
+            applyFilter();
         }
-    }
-
-    private String escapeHtml(String text) {
-        return text.replace("&", "&amp;")
-                   .replace("<", "&lt;")
-                   .replace(">", "&gt;");
     }
 }

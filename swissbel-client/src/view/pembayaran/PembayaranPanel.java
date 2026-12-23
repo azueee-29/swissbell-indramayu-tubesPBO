@@ -41,7 +41,11 @@ public class PembayaranPanel extends JPanel {
         trxModel.addRow(new Object[]{"TRX-9041", "Siti Rahmawati (SBI-2026-0835)", "Transfer BCA", "Rp 525.000", "Lunas"});
         trxModel.addRow(new Object[]{"TRX-9039", "Hendra Wijaya (SBI-2026-0838)", "Kartu Kredit", "Rp 2.530.000", "Menunggu Pelunasan"});
 
-        body.add(buildFormCard());
+        JScrollPane formScroll = new JScrollPane(buildFormCard());
+        formScroll.setBorder(BorderFactory.createEmptyBorder());
+        formScroll.getViewport().setBackground(SwissBelTheme.PAGE_BG);
+
+        body.add(formScroll);
         body.add(buildHistoryCard());
         add(body, BorderLayout.CENTER);
     }
@@ -68,13 +72,14 @@ public class PembayaranPanel extends JPanel {
             "SBI-2026-0838 — Hendra Wijaya (Kamar 502)",
             "SBI-2026-0841 — Rina Kusuma (Kamar 304)"
         });
-        cbReservasi.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        lockHeight(cbReservasi, 38);
+        cbReservasi.setBackground(Color.WHITE);
         cbReservasi.setAlignmentX(LEFT_ALIGNMENT);
 
         JPanel summary = new JPanel(new GridLayout(3, 2, 0, 6));
         summary.setBackground(SwissBelTheme.SUMMARY_BG);
         summary.setBorder(new EmptyBorder(12, 14, 12, 14));
-        summary.setMaximumSize(new Dimension(Integer.MAX_VALUE, 100));
+        lockHeight(summary, 96);
         summary.setAlignmentX(LEFT_ALIGNMENT);
 
         summary.add(new JLabel("Executive Suite (2 Malam)"));
@@ -95,19 +100,20 @@ public class PembayaranPanel extends JPanel {
         lMetode.setFont(SwissBelTheme.FONT_BODY_BOLD);
         lMetode.setAlignmentX(LEFT_ALIGNMENT);
 
-        JRadioButton rbQris = new JRadioButton("QRIS", true);
-        JRadioButton rbTf   = new JRadioButton("Transfer Bank");
-        JRadioButton rbCC   = new JRadioButton("Kartu Debit/Kredit");
-        JRadioButton rbCash = new JRadioButton("Tunai");
-        ButtonGroup bg = new ButtonGroup();
-        for (JRadioButton rb : new JRadioButton[]{rbQris, rbTf, rbCC, rbCash}) {
-            rb.setBackground(Color.WHITE);
-            bg.add(rb);
-        }
+        JRadioButton rbQris = createMetodeRadio("QRIS", true);
+        JRadioButton rbTf   = createMetodeRadio("Transfer Bank", false);
+        JRadioButton rbCC   = createMetodeRadio("Kartu Debit/Kredit", false);
+        JRadioButton rbCash = createMetodeRadio("Tunai", false);
 
-        JPanel pMetode = new JPanel(new GridLayout(2, 2, 8, 8));
+        ButtonGroup bg = new ButtonGroup();
+        bg.add(rbQris);
+        bg.add(rbTf);
+        bg.add(rbCC);
+        bg.add(rbCash);
+
+        JPanel pMetode = new JPanel(new GridLayout(2, 2, 10, 10));
         pMetode.setOpaque(false);
-        pMetode.setMaximumSize(new Dimension(Integer.MAX_VALUE, 68));
+        lockHeight(pMetode, 84);
         pMetode.setAlignmentX(LEFT_ALIGNMENT);
         pMetode.add(rbQris);
         pMetode.add(rbTf);
@@ -119,11 +125,15 @@ public class PembayaranPanel extends JPanel {
         lNom.setAlignmentX(LEFT_ALIGNMENT);
 
         JTextField txtNominal = new JTextField("Rp 2.530.000");
-        txtNominal.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        lockHeight(txtNominal, 38);
+        txtNominal.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(SwissBelTheme.BORDER_LIGHT, 1, true),
+            new EmptyBorder(6, 10, 6, 10)
+        ));
         txtNominal.setAlignmentX(LEFT_ALIGNMENT);
 
         JButton btnKonfirmasi = SwissBelTheme.createPrimaryButton("Konfirmasi Pembayaran");
-        btnKonfirmasi.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        lockHeight(btnKonfirmasi, 42);
         btnKonfirmasi.setAlignmentX(LEFT_ALIGNMENT);
         btnKonfirmasi.addActionListener(e -> {
             String nominal = txtNominal.getText().trim();
@@ -152,7 +162,7 @@ public class PembayaranPanel extends JPanel {
         card.add(summary);
         card.add(Box.createVerticalStrut(16));
         card.add(lMetode);
-        card.add(Box.createVerticalStrut(6));
+        card.add(Box.createVerticalStrut(8));
         card.add(pMetode);
         card.add(Box.createVerticalStrut(14));
         card.add(lNom);
@@ -161,6 +171,24 @@ public class PembayaranPanel extends JPanel {
         card.add(Box.createVerticalStrut(18));
         card.add(btnKonfirmasi);
         return card;
+    }
+
+    private JRadioButton createMetodeRadio(String text, boolean selected) {
+        JRadioButton rb = new JRadioButton(text, selected);
+        rb.setBackground(Color.WHITE);
+        rb.setFont(SwissBelTheme.FONT_BODY);
+        rb.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(SwissBelTheme.BORDER_LIGHT, 1, true),
+            new EmptyBorder(6, 10, 6, 10)
+        ));
+        rb.setBorderPainted(true);
+        return rb;
+    }
+
+    private static void lockHeight(JComponent comp, int height) {
+        comp.setPreferredSize(new Dimension(320, height));
+        comp.setMinimumSize(new Dimension(180, height));
+        comp.setMaximumSize(new Dimension(Integer.MAX_VALUE, height));
     }
 
     private JPanel buildHistoryCard() {
@@ -179,11 +207,12 @@ public class PembayaranPanel extends JPanel {
         top.add(tgl, BorderLayout.EAST);
 
         JTable table = new JTable(trxModel);
-        table.setRowHeight(40);
+        table.setRowHeight(42);
         table.setFont(SwissBelTheme.FONT_BODY);
         table.getTableHeader().setFont(SwissBelTheme.FONT_BODY_BOLD);
         table.getTableHeader().setBackground(Color.WHITE);
         table.setShowVerticalLines(false);
+        table.setIntercellSpacing(new Dimension(0, 0));
 
         table.getColumnModel().getColumn(4).setCellRenderer(new DefaultTableCellRenderer() {
             @Override
@@ -193,6 +222,7 @@ public class PembayaranPanel extends JPanel {
                 String status = val != null ? val.toString() : "";
                 lbl.setHorizontalAlignment(CENTER);
                 lbl.setOpaque(true);
+                lbl.setFont(SwissBelTheme.FONT_SMALL);
                 if ("Lunas".equalsIgnoreCase(status)) {
                     lbl.setBackground(SwissBelTheme.GREEN_BG);
                     lbl.setForeground(SwissBelTheme.GREEN_TEXT);
@@ -204,8 +234,12 @@ public class PembayaranPanel extends JPanel {
             }
         });
 
+        JScrollPane tableScroll = new JScrollPane(table);
+        tableScroll.setBorder(BorderFactory.createLineBorder(SwissBelTheme.BORDER_LIGHT, 1, true));
+        tableScroll.getViewport().setBackground(Color.WHITE);
+
         card.add(top, BorderLayout.NORTH);
-        card.add(new JScrollPane(table), BorderLayout.CENTER);
+        card.add(tableScroll, BorderLayout.CENTER);
         return card;
     }
 }

@@ -9,7 +9,12 @@ import view.theme.SwissBelTheme;
 
 public class ReservasiPanel extends JPanel {
     private static class ReservasiItem {
-        String kode, nama, infoKamar, tanggal, status, ketAksi;
+        final String kode;
+        final String nama;
+        final String infoKamar;
+        final String tanggal;
+        String status;
+        String ketAksi;
 
         ReservasiItem(String kode, String nama, String infoKamar, String tanggal, String status, String ketAksi) {
             this.kode = kode;
@@ -43,7 +48,7 @@ public class ReservasiPanel extends JPanel {
         content.add(buildToolbar(), BorderLayout.NORTH);
 
         JPanel tableCard = SwissBelTheme.createCard();
-        tableCard.setLayout(new BorderLayout(0, 8));
+        tableCard.setLayout(new BorderLayout(0, 6));
         tableCard.add(buildTableHeader(), BorderLayout.NORTH);
 
         listContainer.setLayout(new BoxLayout(listContainer, BoxLayout.Y_AXIS));
@@ -52,6 +57,7 @@ public class ReservasiPanel extends JPanel {
         JScrollPane scroll = new JScrollPane(listContainer);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.getViewport().setBackground(Color.WHITE);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
         tableCard.add(scroll, BorderLayout.CENTER);
 
         content.add(tableCard, BorderLayout.CENTER);
@@ -64,22 +70,26 @@ public class ReservasiPanel extends JPanel {
     private JPanel buildHeader() {
         JPanel header = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
         header.setOpaque(false);
+
         JLabel title = new JLabel("Reservasi");
         title.setFont(SwissBelTheme.FONT_TITLE);
         title.setForeground(SwissBelTheme.TEXT_PRIMARY);
+
         header.add(title);
         header.add(SwissBelTheme.createBadge("● Status Live", SwissBelTheme.GREEN_BG, SwissBelTheme.GREEN_TEXT));
         return header;
     }
 
     private JPanel buildToolbar() {
-        JPanel bar = new JPanel(new BorderLayout());
+        JPanel bar = new JPanel(new BorderLayout(12, 0));
         bar.setOpaque(false);
 
         filterContainer.setOpaque(false);
 
         JButton btnBaru = SwissBelTheme.createPrimaryButton("+ Buat Reservasi Baru");
-        btnBaru.addActionListener(e -> JOptionPane.showMessageDialog(this, "Form Buat Reservasi Baru siap dihubungkan ke API."));
+        btnBaru.addActionListener(e ->
+            JOptionPane.showMessageDialog(this, "Form Buat Reservasi Baru siap dihubungkan ke API.")
+        );
 
         bar.add(filterContainer, BorderLayout.WEST);
         bar.add(btnBaru, BorderLayout.EAST);
@@ -88,12 +98,20 @@ public class ReservasiPanel extends JPanel {
 
     private void renderFilters() {
         filterContainer.removeAll();
-        filterContainer.add(createFilterBtn("Semua", "SEMUA"));
-        filterContainer.add(createFilterBtn("Siap Check-In", "Menunggu Check-In"));
-        filterContainer.add(createFilterBtn("Sedang Menginap", "Sedang Menginap"));
-        filterContainer.add(createFilterBtn("Check-Out Hari Ini", "Selesai Check-Out"));
+        filterContainer.add(createFilterBtn("Semua (" + data.size() + ")", "SEMUA"));
+        filterContainer.add(createFilterBtn("Siap Check-In (" + countByStatus("Menunggu Check-In") + ")", "Menunggu Check-In"));
+        filterContainer.add(createFilterBtn("Sedang Menginap (" + countByStatus("Sedang Menginap") + ")", "Sedang Menginap"));
+        filterContainer.add(createFilterBtn("Check-Out Hari Ini (" + countByStatus("Selesai Check-Out") + ")", "Selesai Check-Out"));
         filterContainer.revalidate();
         filterContainer.repaint();
+    }
+
+    private int countByStatus(String target) {
+        int c = 0;
+        for (ReservasiItem item : data) {
+            if (target.equals(item.status)) c++;
+        }
+        return c;
     }
 
     private JButton createFilterBtn(String label, String filterKey) {
@@ -109,11 +127,11 @@ public class ReservasiPanel extends JPanel {
     }
 
     private JPanel buildTableHeader() {
-        JPanel row = new JPanel(new GridLayout(1, 5, 10, 0));
+        JPanel row = new JPanel(new GridLayout(1, 5, 12, 0));
         row.setBackground(Color.WHITE);
         row.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createMatteBorder(0, 0, 1, 0, SwissBelTheme.BORDER_LIGHT),
-            new EmptyBorder(0, 6, 10, 6)
+            new EmptyBorder(0, 8, 12, 8)
         ));
         String[] cols = {"Kode Booking", "Tamu & Kamar", "Tanggal Menginap", "Status", "Aksi Operasional"};
         for (String c : cols) {
@@ -128,22 +146,25 @@ public class ReservasiPanel extends JPanel {
     private void renderRows() {
         listContainer.removeAll();
         for (ReservasiItem item : data) {
-            if (!activeFilter.equals("SEMUA") && !item.status.equals(activeFilter)) continue;
+            String status = item.status != null ? item.status : "";
+            if (!activeFilter.equals("SEMUA") && !status.equals(activeFilter)) continue;
 
-            JPanel row = new JPanel(new GridLayout(1, 5, 10, 0));
+            JPanel row = new JPanel(new GridLayout(1, 5, 12, 0));
             row.setBackground(Color.WHITE);
-            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 68));
+            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 74));
+            row.setPreferredSize(new Dimension(0, 74));
             row.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(242, 236, 228)),
-                new EmptyBorder(12, 6, 12, 6)
+                new EmptyBorder(12, 8, 12, 8)
             ));
 
             JLabel lblKode = new JLabel(item.kode);
             lblKode.setFont(SwissBelTheme.FONT_BODY_BOLD);
-            lblKode.setForeground(item.status.equals("Menunggu Check-In") ? SwissBelTheme.GOLD_TEXT : SwissBelTheme.TEXT_PRIMARY);
+            lblKode.setForeground("Menunggu Check-In".equals(status) ? SwissBelTheme.GOLD_TEXT : SwissBelTheme.TEXT_PRIMARY);
             row.add(lblKode);
 
-            JPanel pTamu = new JPanel(new GridLayout(2, 1));
+            JPanel pTamu = new JPanel();
+            pTamu.setLayout(new BoxLayout(pTamu, BoxLayout.Y_AXIS));
             pTamu.setOpaque(false);
             JLabel lNama = new JLabel(item.nama);
             lNama.setFont(SwissBelTheme.FONT_BODY_BOLD);
@@ -152,6 +173,7 @@ public class ReservasiPanel extends JPanel {
             lKamar.setFont(SwissBelTheme.FONT_SMALL);
             lKamar.setForeground(SwissBelTheme.TEXT_MUTED);
             pTamu.add(lNama);
+            pTamu.add(Box.createVerticalStrut(2));
             pTamu.add(lKamar);
             row.add(pTamu);
 
@@ -160,33 +182,67 @@ public class ReservasiPanel extends JPanel {
             lblTgl.setForeground(SwissBelTheme.TEXT_PRIMARY);
             row.add(lblTgl);
 
-            JPanel pStatus = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 6));
+            JPanel pStatus = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 8));
             pStatus.setOpaque(false);
-            Color bg = SwissBelTheme.GRAY_BG, fg = SwissBelTheme.GRAY_TEXT;
-            if (item.status.equals("Menunggu Check-In")) { bg = SwissBelTheme.YELLOW_BG; fg = SwissBelTheme.YELLOW_TEXT; }
-            else if (item.status.equals("Sedang Menginap")) { bg = SwissBelTheme.GREEN_BG; fg = SwissBelTheme.GREEN_TEXT; }
-            else if (item.status.equals("Dibatalkan")) { bg = SwissBelTheme.RED_BG; fg = SwissBelTheme.RED_TEXT; }
-            pStatus.add(SwissBelTheme.createBadge(item.status, bg, fg));
+            Color bg;
+            Color fg;
+            switch (status) {
+                case "Menunggu Check-In" -> {
+                    bg = SwissBelTheme.YELLOW_BG;
+                    fg = SwissBelTheme.YELLOW_TEXT;
+                }
+                case "Sedang Menginap" -> {
+                    bg = SwissBelTheme.GREEN_BG;
+                    fg = SwissBelTheme.GREEN_TEXT;
+                }
+                case "Dibatalkan" -> {
+                    bg = SwissBelTheme.RED_BG;
+                    fg = SwissBelTheme.RED_TEXT;
+                }
+                default -> {
+                    bg = SwissBelTheme.GRAY_BG;
+                    fg = SwissBelTheme.GRAY_TEXT;
+                }
+            }
+            pStatus.add(SwissBelTheme.createBadge(status, bg, fg));
             row.add(pStatus);
 
-            JPanel pAksi = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+            JPanel pAksi = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
             pAksi.setOpaque(false);
-            if (item.status.equals("Menunggu Check-In")) {
-                JButton bIn = SwissBelTheme.createPrimaryButton("Check-In");
-                bIn.addActionListener(e -> { item.status = "Sedang Menginap"; renderFilters(); renderRows(); });
-                JButton bBatal = SwissBelTheme.createOutlineButton("Batal");
-                bBatal.addActionListener(e -> { item.status = "Dibatalkan"; item.ketAksi = "Dibatalkan tamu"; renderFilters(); renderRows(); });
-                pAksi.add(bIn);
-                pAksi.add(bBatal);
-            } else if (item.status.equals("Sedang Menginap")) {
-                JButton bOut = SwissBelTheme.createOutlineButton("Check-Out");
-                bOut.addActionListener(e -> { item.status = "Selesai Check-Out"; item.ketAksi = "Selesai hari ini"; renderFilters(); renderRows(); });
-                pAksi.add(bOut);
-            } else {
-                JLabel lKet = new JLabel(item.ketAksi);
-                lKet.setFont(SwissBelTheme.FONT_SMALL);
-                lKet.setForeground(SwissBelTheme.TEXT_MUTED);
-                pAksi.add(lKet);
+            switch (status) {
+                case "Menunggu Check-In" -> {
+                    JButton bIn = SwissBelTheme.createPrimaryButton("Check-In");
+                    bIn.addActionListener(e -> {
+                        item.status = "Sedang Menginap";
+                        renderFilters();
+                        renderRows();
+                    });
+                    JButton bBatal = SwissBelTheme.createOutlineButton("Batal");
+                    bBatal.addActionListener(e -> {
+                        item.status = "Dibatalkan";
+                        item.ketAksi = "Dibatalkan tamu";
+                        renderFilters();
+                        renderRows();
+                    });
+                    pAksi.add(bIn);
+                    pAksi.add(bBatal);
+                }
+                case "Sedang Menginap" -> {
+                    JButton bOut = SwissBelTheme.createOutlineButton("Check-Out");
+                    bOut.addActionListener(e -> {
+                        item.status = "Selesai Check-Out";
+                        item.ketAksi = "Selesai hari ini";
+                        renderFilters();
+                        renderRows();
+                    });
+                    pAksi.add(bOut);
+                }
+                default -> {
+                    JLabel lKet = new JLabel(item.ketAksi);
+                    lKet.setFont(SwissBelTheme.FONT_SMALL);
+                    lKet.setForeground(SwissBelTheme.TEXT_MUTED);
+                    pAksi.add(lKet);
+                }
             }
             row.add(pAksi);
             listContainer.add(row);

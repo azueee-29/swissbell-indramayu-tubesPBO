@@ -25,12 +25,12 @@ public class MainAdminFrame extends JFrame {
     private final String role;
 
     public MainAdminFrame(String username) {
-    this(username, "Admin");
-}
+        this(username, "Admin");
+    }
 
     public MainAdminFrame(String username, String role) {
-        this.username = username == null || username.isBlank() ? "admin" : username;
-        this.role = role == null || role.isBlank() ? "Admin" : role;
+        this.username = (username == null || username.isBlank()) ? "admin" : username;
+        this.role = (role == null || role.isBlank()) ? "Admin" : role;
 
         setTitle("Swiss-Belinn Indramayu - Admin Panel");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -38,7 +38,7 @@ public class MainAdminFrame extends JFrame {
         setLocationRelativeTo(null);
 
         JPanel root = new JPanel(new BorderLayout());
-        root.setBackground(new Color(0xFB, 0xF8, 0xF3));
+        root.setBackground(SwissBelTheme.PAGE_BG);
 
         JPanel sidebar = new JPanel(new BorderLayout());
         sidebar.setPreferredSize(new Dimension(235, 0));
@@ -119,6 +119,8 @@ public class MainAdminFrame extends JFrame {
         btnLogout.setFocusPainted(false);
         btnLogout.setBackground(SwissBelTheme.SIDEBAR_BG);
         btnLogout.setForeground(Color.WHITE);
+        btnLogout.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        btnLogout.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btnLogout.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createLineBorder(new Color(0x3A, 0x35, 0x30), 1, true),
             new EmptyBorder(8, 12, 8, 12)
@@ -136,7 +138,7 @@ public class MainAdminFrame extends JFrame {
         root.add(contentPanel, BorderLayout.CENTER);
         setContentPane(root);
 
-        showNav("Manajemen Kamar");
+        showNav("Dashboard");
 
         try {
             new RealtimeWebSocketWorker().execute();
@@ -151,6 +153,7 @@ public class MainAdminFrame extends JFrame {
         btn.setHorizontalAlignment(SwingConstants.LEFT);
         btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
         btn.setPreferredSize(new Dimension(210, 42));
+        btn.setFont(new Font("SansSerif", Font.PLAIN, 13));
         btn.setFocusPainted(false);
         btn.setBorderPainted(false);
         btn.setContentAreaFilled(true);

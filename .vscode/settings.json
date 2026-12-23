@@ -1,14 +1,6 @@
 {
     "java.project.referencedLibraries": [
-        "swissbel-client/lib/flatlaf-3.6.2.jar",
-        "swissbel-client/lib/flatlaf-intellij-themes-3.6.2.jar",
-        "swissbel-client/lib/gson-2.13.2.jar",
-        "swissbel-client/lib/Java-WebSocket-1.6.0.jar",
-        "swissbel-client/lib/miglayout-core-11.0.jar",
-        "swissbel-client/lib/miglayout-swing-11.0.jar",
-        "swissbel-client/lib/openpdf-1.3.39.jar",
-        "swissbel-client/lib/slf4j-api-2.0.17.jar",
-        "swissbel-server/lib/**/*.jar",
-        "realtime-websocket/lib/**/*.jar"
-    ]
+        "**/lib/**/*.jar"
+    ],
+    "java.configuration.updateBuildConfiguration": "automatic"
 }

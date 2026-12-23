@@ -9,7 +9,6 @@ import view.theme.SwissBelTheme;
 
 public class LoginFrame extends JFrame {
     private final AuthController authController;
-    private final KamarApiClient apiClient;
     private final JTextField txtUsername = new JTextField();
     private final JPasswordField txtPassword = new JPasswordField();
     private final JLabel lblError = new JLabel(" ");
@@ -20,14 +19,12 @@ public class LoginFrame extends JFrame {
     }
 
     public LoginFrame(KamarApiClient apiClient) {
-        this.apiClient = apiClient;
         this.authController = new AuthController(apiClient);
         initFrame();
         initUi();
     }
 
     public LoginFrame(AuthController authController) {
-        this.apiClient = null;
         this.authController = authController;
         initFrame();
         initUi();

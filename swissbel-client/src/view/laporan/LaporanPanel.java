@@ -1,4 +1,3 @@
-
 package view.laporan;
 
 import javax.swing.*;
@@ -23,11 +22,12 @@ public class LaporanPanel extends JPanel {
         setLayout(new BorderLayout());
         setBackground(BG);
 
-       
+        // HALAMAN LAPORAN TANPA SIDEBAR
         add(createMainContent(), BorderLayout.CENTER);
     }
 
     private JPanel createMainContent() {
+
         JPanel main = new JPanel(new BorderLayout());
         main.setBackground(BG);
 
@@ -60,11 +60,13 @@ public class LaporanPanel extends JPanel {
         header.add(titleArea, BorderLayout.WEST);
         main.add(header, BorderLayout.NORTH);
 
+        // KONTEN UTAMA
         JPanel content = new JPanel();
         content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
         content.setBackground(BG);
         content.setBorder(new EmptyBorder(25, 32, 30, 32));
 
+        // FILTER DAN EKSPOR
         JPanel filter = new JPanel(new BorderLayout());
         filter.setBackground(BG);
         filter.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
@@ -272,11 +274,12 @@ public class LaporanPanel extends JPanel {
 
         content.add(tablePanel);
 
-        // SCROLL HALAMAN
+        // SCROLL KONTEN LAPORAN
         JScrollPane pageScroll = new JScrollPane(content);
         pageScroll.setBorder(BorderFactory.createEmptyBorder());
         pageScroll.getVerticalScrollBar().setUnitIncrement(18);
         pageScroll.getViewport().setBackground(BG);
+        pageScroll.getHorizontalScrollBar().setUnitIncrement(18);
 
         main.add(pageScroll, BorderLayout.CENTER);
 

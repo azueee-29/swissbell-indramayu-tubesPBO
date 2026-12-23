@@ -30,13 +30,13 @@ public class KamarController {
             @Override
             protected void done() {
                 try {
-                    onLoaded.accept(get());
+                    List<Kamar> result = get();
+                    if (onLoaded != null) onLoaded.accept(result);
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
-                    onError.accept(ex.getMessage());
+                    if (onError != null) onError.accept(extractErrorMessage(ex));
                 } catch (ExecutionException ex) {
-                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
-                    onError.accept(cause.getMessage());
+                    if (onError != null) onError.accept(extractErrorMessage(ex));
                 }
             }
         }.execute();
@@ -86,10 +86,9 @@ public class KamarController {
                     if (onSuccess != null) onSuccess.run();
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
-                    onError.accept(ex.getMessage());
+                    if (onError != null) onError.accept(extractErrorMessage(ex));
                 } catch (ExecutionException ex) {
-                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
-                    onError.accept(cause.getMessage());
+                    if (onError != null) onError.accept(extractErrorMessage(ex));
                 }
             }
         }.execute();
@@ -136,13 +135,24 @@ public class KamarController {
                     if (onSuccess != null) onSuccess.run();
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
-                    onError.accept(ex.getMessage());
+                    if (onError != null) onError.accept(extractErrorMessage(ex));
                 } catch (ExecutionException ex) {
-                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
-                    onError.accept(cause.getMessage());
+                    if (onError != null) onError.accept(extractErrorMessage(ex));
                 }
             }
         }.execute();
+    }
+
+    private static String extractErrorMessage(InterruptedException ex) {
+        String msg = ex.getMessage();
+        return (msg != null && !msg.isBlank()) ? msg : ex.toString();
+    }
+
+    private static String extractErrorMessage(Exception ex) {
+        Throwable cause = ex.getCause();
+        Throwable target = (cause != null) ? cause : ex;
+        String msg = target.getMessage();
+        return (msg != null && !msg.isBlank()) ? msg : target.toString();
     }
 
     private static Object readProperty(Object target, Object fallback, String... methodNames) {

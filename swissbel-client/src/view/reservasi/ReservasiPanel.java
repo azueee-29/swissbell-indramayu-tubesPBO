@@ -14,13 +14,14 @@ import worker.RealtimeWebSocketWorker;
 public class ReservasiPanel extends JPanel {
     private final TransaksiController controller = new TransaksiController();
     private final DefaultTableModel model = new DefaultTableModel(
-            new String[]{"ID", "Tamu", "Kamar", "Masuk", "Keluar", "Total", "Status"}, 0) {
+            new String[]{"ID RESERVASI", "NAMA TAMU", "KAMAR", "CHECK-IN", "CHECK-OUT", "TOTAL TAGIHAN", "STATUS"}, 0) {
         @Override
         public boolean isCellEditable(int r, int c) { return false; }
     };
     private final JTable table = new JTable(model);
     private final JComboBox<String> filter = new JComboBox<>(new String[]{"SEMUA", "AKTIF", "CHECKIN", "SELESAI", "BATAL"});
-    private final JLabel info = new JLabel(" ");
+    private final JLabel info = new JLabel("Memuat data reservasi...");
+    private final JTextField pencarian = new JTextField(18);
     private List<Reservasi> data = new ArrayList<>();
 
     public ReservasiPanel() {
@@ -31,9 +32,12 @@ public class ReservasiPanel extends JPanel {
         JLabel title = new JLabel("Reservasi");
         title.setFont(SwissBelTheme.FONT_TITLE);
 
-        // tombol disusun 4 kolom, jumlah baris mengikuti
-        JPanel bar = new JPanel(new GridLayout(0, 4, 8, 8));
+        JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         bar.setOpaque(false);
+        pencarian.setPreferredSize(new Dimension(190, 34));
+        pencarian.setToolTipText("Cari nama tamu, ID reservasi, atau nomor kamar");
+        bar.add(new JLabel("Cari:"));
+        bar.add(pencarian);
         bar.add(filter);
         tombol(bar, "Buat Reservasi", () -> form(null));
         tombol(bar, "Ubah Jadwal", () -> { if (pilih() != null) form(pilih()); });
@@ -43,20 +47,38 @@ public class ReservasiPanel extends JPanel {
         tombol(bar, "Batalkan", () -> status("BATAL"));
         tombol(bar, "Muat Ulang", this::muat);
         filter.addActionListener(e -> muat());
+        pencarian.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { tampilkan(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { tampilkan(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { tampilkan(); }
+        });
 
         JPanel top = new JPanel(new BorderLayout(0, 10));
         top.setOpaque(false);
         top.add(title, BorderLayout.NORTH);
         top.add(bar, BorderLayout.CENTER);
 
-        table.setRowHeight(30);
+        table.setRowHeight(38);
+        table.setFont(SwissBelTheme.FONT_BODY);
+        table.getTableHeader().setFont(SwissBelTheme.FONT_BODY_BOLD);
+        table.getTableHeader().setBackground(new Color(247, 244, 238));
+        table.setGridColor(SwissBelTheme.BORDER_LIGHT);
+        table.setSelectionBackground(new Color(246, 238, 220));
+        table.setAutoCreateRowSorter(true);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         add(top, BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
-        add(info, BorderLayout.SOUTH);
+        JPanel tableCard = SwissBelTheme.createCard();
+        tableCard.setLayout(new BorderLayout(0, 8));
+        JLabel tableTitle = new JLabel("Daftar Reservasi");
+        tableTitle.setFont(SwissBelTheme.FONT_SUBTITLE);
+        tableCard.add(tableTitle, BorderLayout.NORTH);
+        tableCard.add(new JScrollPane(table), BorderLayout.CENTER);
+        info.setFont(SwissBelTheme.FONT_SMALL);
+        info.setForeground(SwissBelTheme.TEXT_MUTED);
+        tableCard.add(info, BorderLayout.SOUTH);
+        add(tableCard, BorderLayout.CENTER);
         muat();
 
-        // realtime: muat ulang saat ada siaran dari server
         new RealtimeWebSocketWorker(msg -> {
             if (msg.contains("\"RESERVASI\"") || msg.contains("\"PEMBAYARAN\"")) muat();
         }).execute();
@@ -67,13 +89,20 @@ public class ReservasiPanel extends JPanel {
         info.setText("Memuat...");
         controller.muatReservasi("SEMUA".equals(s) ? "" : s, list -> {
             data = list;
+            tampilkan();
+            info.setText(model.getRowCount() + " reservasi ditampilkan");
+        }, info::setText);
+    }
+
+    private void tampilkan() {
+            String q = pencarian.getText().trim().toLowerCase();
             model.setRowCount(0);
-            for (Reservasi r : list) {
+            for (Reservasi r : data) {
+                String gabung = (r.getId() + " " + r.getNamaTamu() + " " + r.getNomorKamar()).toLowerCase();
+                if (!gabung.contains(q)) continue;
                 model.addRow(new Object[]{r.getId(), r.getNamaTamu(), r.getNomorKamar(), r.getTglMasuk(),
                         r.getTglKeluar(), String.format("Rp %,.0f", r.getTotal()), r.getStatus()});
             }
-            info.setText(list.size() + " reservasi terbaru ditampilkan");
-        }, info::setText);
     }
 
     private void tombol(JPanel bar, String teks, Runnable aksi) {
@@ -88,7 +117,10 @@ public class ReservasiPanel extends JPanel {
             JOptionPane.showMessageDialog(this, "Pilih reservasi terlebih dahulu.");
             return null;
         }
-        return data.get(row);
+        int modelRow = table.convertRowIndexToModel(row);
+        int id = Integer.parseInt(model.getValueAt(modelRow, 0).toString());
+        for (Reservasi r : data) if (r.getId() == id) return r;
+        return null;
     }
 
     private void form(Reservasi lama) {

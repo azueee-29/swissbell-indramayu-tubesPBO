@@ -16,7 +16,7 @@ import worker.RealtimeWebSocketWorker;
 public class PembayaranPanel extends JPanel {
     private final TransaksiController controller = new TransaksiController();
     private final DefaultTableModel model = new DefaultTableModel(
-            new String[]{"ID", "Reservasi", "Tamu", "Metode", "Jumlah", "Status"}, 0) {
+            new String[]{"ID TRANSAKSI", "ID RESERVASI", "NAMA TAMU", "METODE", "JUMLAH BAYAR", "STATUS"}, 0) {
         @Override
         public boolean isCellEditable(int r, int c) { return false; }
     };
@@ -34,15 +34,25 @@ public class PembayaranPanel extends JPanel {
 
         JLabel title = new JLabel("Pembayaran");
         title.setFont(SwissBelTheme.FONT_TITLE);
-        add(title, BorderLayout.NORTH);
+        JLabel subtitle = new JLabel("Catat pembayaran tamu dan pantau riwayat transaksi hotel.");
+        subtitle.setFont(SwissBelTheme.FONT_BODY);
+        subtitle.setForeground(SwissBelTheme.TEXT_MUTED);
+        JPanel heading = new JPanel(new BorderLayout(0, 5));
+        heading.setOpaque(false);
+        heading.add(title, BorderLayout.NORTH);
+        heading.add(subtitle, BorderLayout.CENTER);
+        add(heading, BorderLayout.NORTH);
 
         JPanel form = SwissBelTheme.createCard();
-        form.setLayout(new GridLayout(0, 1, 0, 6));
+        form.setLayout(new GridLayout(0, 1, 0, 8));
+        JLabel formTitle = new JLabel("Input Pembayaran Tamu");
+        formTitle.setFont(SwissBelTheme.FONT_SUBTITLE);
+        form.add(formTitle);
         form.add(new JLabel("ID Reservasi"));
         form.add(txtReservasi);
         form.add(new JLabel("Metode Bayar"));
         form.add(cbMetode);
-        form.add(new JLabel("Nominal"));
+        form.add(new JLabel("Jumlah Pembayaran (Rp)"));
         form.add(txtJumlah);
         JButton bayar = SwissBelTheme.createPrimaryButton("Konfirmasi Pembayaran");
         bayar.addActionListener(e -> bayar());
@@ -51,15 +61,29 @@ public class PembayaranPanel extends JPanel {
         hapus.addActionListener(e -> hapus());
         form.add(hapus);
 
-        table.setRowHeight(30);
+        table.setRowHeight(38);
+        table.setFont(SwissBelTheme.FONT_BODY);
+        table.getTableHeader().setFont(SwissBelTheme.FONT_BODY_BOLD);
+        table.getTableHeader().setBackground(new Color(247, 244, 238));
+        table.setGridColor(SwissBelTheme.BORDER_LIGHT);
+        table.setSelectionBackground(new Color(246, 238, 220));
+        table.setAutoCreateRowSorter(true);
         GridLayout layout = new GridLayout(1, 2, 16, 16);
         JPanel body = new JPanel(layout);
         body.setOpaque(false);
-        body.add(new JScrollPane(form));
-        body.add(new JScrollPane(table));
+        JPanel formCard = SwissBelTheme.createCard();
+        formCard.setLayout(new BorderLayout());
+        formCard.add(form, BorderLayout.NORTH);
+        JPanel historyCard = SwissBelTheme.createCard();
+        historyCard.setLayout(new BorderLayout(0, 8));
+        JLabel historyTitle = new JLabel("Riwayat Transaksi");
+        historyTitle.setFont(SwissBelTheme.FONT_SUBTITLE);
+        historyCard.add(historyTitle, BorderLayout.NORTH);
+        historyCard.add(new JScrollPane(table), BorderLayout.CENTER);
+        body.add(formCard);
+        body.add(historyCard);
         add(body, BorderLayout.CENTER);
 
-        // Responsif: lebar < 900 px, form dan tabel disusun atas-bawah
         addComponentListener(new ComponentAdapter() {
             @Override
             public void componentResized(ComponentEvent e) {
@@ -71,7 +95,6 @@ public class PembayaranPanel extends JPanel {
         });
         muat();
 
-        // realtime: muat ulang saat ada siaran dari server
         new RealtimeWebSocketWorker(msg -> {
             if (msg.contains("\"PEMBAYARAN\"") || msg.contains("\"RESERVASI\"")) muat();
         }).execute();
@@ -108,7 +131,7 @@ public class PembayaranPanel extends JPanel {
         int row = table.getSelectedRow();
         if (row < 0 || JOptionPane.showConfirmDialog(this, "Hapus transaksi ini?", "Hapus",
                 JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
-        controller.kirim("DELETE", "/pembayaran/" + data.get(row).getId(), null, this::muat,
+        controller.kirim("DELETE", "/pembayaran/" + data.get(table.convertRowIndexToModel(row)).getId(), null, this::muat,
                 err -> JOptionPane.showMessageDialog(this, err));
     }
 }

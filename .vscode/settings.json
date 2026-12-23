@@ -1,8 +1,5 @@
 {
     "java.project.referencedLibraries": [
-        "lib/**/*.jar",
-        "realtime-websocket/lib/gson-2.13.2.jar",
-        "realtime-websocket/lib/Java-WebSocket-1.6.0.jar",
         "swissbel-client/lib/flatlaf-3.6.2.jar",
         "swissbel-client/lib/flatlaf-intellij-themes-3.6.2.jar",
         "swissbel-client/lib/gson-2.13.2.jar",
@@ -11,8 +8,7 @@
         "swissbel-client/lib/miglayout-swing-11.0.jar",
         "swissbel-client/lib/openpdf-1.3.39.jar",
         "swissbel-client/lib/slf4j-api-2.0.17.jar",
-        "swissbel-server/lib/gson-2.13.2.jar",
-        "swissbel-server/lib/Java-WebSocket-1.6.0.jar",
-        "swissbel-server/lib/mysql-connector-j-26.10.0.jar"
+        "swissbel-server/lib/**/*.jar",
+        "realtime-websocket/lib/**/*.jar"
     ]
 }

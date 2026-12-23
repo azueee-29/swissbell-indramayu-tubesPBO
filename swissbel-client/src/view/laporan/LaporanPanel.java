@@ -1,3 +1,4 @@
+
 package view.laporan;
 
 import javax.swing.*;
@@ -22,113 +23,15 @@ public class LaporanPanel extends JPanel {
         setLayout(new BorderLayout());
         setBackground(BG);
 
-        add(createSidebar(), BorderLayout.WEST);
+       
         add(createMainContent(), BorderLayout.CENTER);
-    }
-
-
-    private JPanel createSidebar() {
-        JPanel sidebar = new JPanel(new BorderLayout());
-        sidebar.setPreferredSize(new Dimension(275, 0));
-        sidebar.setBackground(DARK);
-
-        JPanel menu = new JPanel();
-        menu.setLayout(new BoxLayout(menu, BoxLayout.Y_AXIS));
-        menu.setBackground(DARK);
-        menu.setBorder(new EmptyBorder(25, 20, 10, 20));
-
-        JLabel brand = new JLabel("Swiss-Belinn");
-        brand.setForeground(Color.WHITE);
-        brand.setFont(new Font("SansSerif", Font.BOLD, 19));
-
-        JLabel location = new JLabel("Indramayu · Admin");
-        location.setForeground(new Color(190, 183, 166));
-        location.setFont(new Font("SansSerif", Font.PLAIN, 13));
-
-        menu.add(brand);
-        menu.add(Box.createVerticalStrut(5));
-        menu.add(location);
-        menu.add(Box.createVerticalStrut(32));
-
-        String[] menus = {
-            "▦   Dashboard",
-            "▤   Manajemen Kamar",
-            "♙   Manajemen Tamu",
-            "▦   Reservasi",
-            "▣   Pembayaran",
-            "▣   Laporan",
-            "♧   Akun & Sesi"
-        };
-
-        for (String item : menus) {
-            boolean selected = item.contains("Laporan");
-
-            JButton button = new JButton(item);
-            button.setHorizontalAlignment(SwingConstants.LEFT);
-            button.setFont(new Font("SansSerif", Font.BOLD, 14));
-            button.setForeground(selected
-                    ? new Color(235, 195, 55)
-                    : new Color(215, 208, 190));
-
-            button.setBackground(selected
-                    ? new Color(38, 37, 33)
-                    : DARK);
-
-            button.setFocusPainted(false);
-            button.setBorder(new EmptyBorder(13, 12, 13, 8));
-            button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
-            button.setAlignmentX(Component.LEFT_ALIGNMENT);
-            button.setCursor(new Cursor(Cursor.HAND_CURSOR));
-
-            menu.add(button);
-            menu.add(Box.createVerticalStrut(5));
-        }
-
-        sidebar.add(menu, BorderLayout.NORTH);
-
-        JPanel profile = new JPanel(new BorderLayout(10, 5));
-        profile.setBackground(DARK);
-        profile.setBorder(new EmptyBorder(18, 18, 18, 18));
-
-        JPanel profileInfo = new JPanel(new GridLayout(2, 1));
-        profileInfo.setBackground(DARK);
-
-        JLabel name = new JLabel("Dian Permata");
-        name.setForeground(Color.WHITE);
-        name.setFont(new Font("SansSerif", Font.BOLD, 13));
-
-        JLabel role = new JLabel("Admin · Sesi Aktif");
-        role.setForeground(new Color(190, 183, 166));
-        role.setFont(new Font("SansSerif", Font.PLAIN, 12));
-
-        profileInfo.add(name);
-        profileInfo.add(role);
-
-        JButton logout = new JButton("⇥   Keluar Sesi");
-        logout.setForeground(Color.WHITE);
-        logout.setBackground(DARK);
-        logout.setBorder(new LineBorder(new Color(85, 80, 65)));
-        logout.setFocusPainted(false);
-        logout.setPreferredSize(new Dimension(220, 40));
-
-        logout.addActionListener(e ->
-            JOptionPane.showMessageDialog(this, "Silakan hubungi proses logout aplikasi.")
-        );
-
-        JPanel bottom = new JPanel(new BorderLayout(0, 12));
-        bottom.setBackground(DARK);
-        bottom.add(profileInfo, BorderLayout.NORTH);
-        bottom.add(logout, BorderLayout.SOUTH);
-
-        sidebar.add(bottom, BorderLayout.SOUTH);
-
-        return sidebar;
     }
 
     private JPanel createMainContent() {
         JPanel main = new JPanel(new BorderLayout());
         main.setBackground(BG);
 
+        // HEADER
         JPanel header = new JPanel(new BorderLayout());
         header.setBackground(Color.WHITE);
         header.setBorder(new CompoundBorder(
@@ -147,13 +50,14 @@ public class LaporanPanel extends JPanel {
         live.setBackground(new Color(222, 250, 231));
         live.setBorder(new EmptyBorder(7, 12, 7, 12));
 
-        JPanel titleArea = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 0));
+        JPanel titleArea = new JPanel(
+                new FlowLayout(FlowLayout.LEFT, 15, 0)
+        );
         titleArea.setBackground(Color.WHITE);
         titleArea.add(title);
         titleArea.add(live);
 
         header.add(titleArea, BorderLayout.WEST);
-
         main.add(header, BorderLayout.NORTH);
 
         JPanel content = new JPanel();
@@ -161,26 +65,27 @@ public class LaporanPanel extends JPanel {
         content.setBackground(BG);
         content.setBorder(new EmptyBorder(25, 32, 30, 32));
 
-
         JPanel filter = new JPanel(new BorderLayout());
         filter.setBackground(BG);
         filter.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
 
-        JPanel filterLeft = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        JPanel filterLeft = new JPanel(
+                new FlowLayout(FlowLayout.LEFT, 10, 0)
+        );
         filterLeft.setBackground(BG);
 
         JComboBox<String> month = new JComboBox<>(new String[]{
-            "Desember 2026",
-            "November 2026",
-            "Oktober 2026",
-            "September 2026"
+                "Desember 2026",
+                "November 2026",
+                "Oktober 2026",
+                "September 2026"
         });
 
         JComboBox<String> roomType = new JComboBox<>(new String[]{
-            "Semua Tipe Kamar",
-            "Superior Twin Room",
-            "Deluxe King Room",
-            "Executive Suite"
+                "Semua Tipe Kamar",
+                "Superior Twin Room",
+                "Deluxe King Room",
+                "Executive Suite"
         });
 
         styleCombo(month);
@@ -189,7 +94,9 @@ public class LaporanPanel extends JPanel {
         filterLeft.add(month);
         filterLeft.add(roomType);
 
-        JPanel export = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        JPanel export = new JPanel(
+                new FlowLayout(FlowLayout.RIGHT, 10, 0)
+        );
         export.setBackground(BG);
 
         JButton csv = new JButton("▤  Ekspor CSV");
@@ -199,13 +106,17 @@ public class LaporanPanel extends JPanel {
         styleButton(pdf, true);
 
         csv.addActionListener(e ->
-            JOptionPane.showMessageDialog(this,
-                    "Fitur ekspor CSV perlu dihubungkan dengan data laporan.")
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Fitur ekspor CSV belum dihubungkan dengan data laporan."
+                )
         );
 
         pdf.addActionListener(e ->
-            JOptionPane.showMessageDialog(this,
-                    "Fitur ekspor PDF perlu dihubungkan dengan OpenPDF.")
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Fitur ekspor PDF belum dihubungkan dengan OpenPDF."
+                )
         );
 
         export.add(csv);
@@ -217,10 +128,14 @@ public class LaporanPanel extends JPanel {
         content.add(filter);
         content.add(Box.createVerticalStrut(20));
 
-
-        JPanel statistics = new JPanel(new GridLayout(1, 3, 16, 0));
+        // KARTU STATISTIK
+        JPanel statistics = new JPanel(
+                new GridLayout(1, 3, 16, 0)
+        );
         statistics.setBackground(BG);
-        statistics.setMaximumSize(new Dimension(Integer.MAX_VALUE, 130));
+        statistics.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 130)
+        );
 
         statistics.add(createStatCard(
                 "Okupansi Harian Rata-rata",
@@ -246,22 +161,29 @@ public class LaporanPanel extends JPanel {
         content.add(statistics);
         content.add(Box.createVerticalStrut(25));
 
-        // OCCUPANCY CHART
-
+        // GRAFIK OKUPANSI
         JPanel chartPanel = new JPanel(new BorderLayout());
         chartPanel.setBackground(Color.WHITE);
         chartPanel.setBorder(new CompoundBorder(
                 new LineBorder(BORDER, 1, true),
                 new EmptyBorder(20, 25, 15, 25)
         ));
-        chartPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 290));
+
+        chartPanel.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 290)
+        );
         chartPanel.setPreferredSize(new Dimension(800, 290));
 
         JPanel chartHeader = new JPanel(new BorderLayout());
         chartHeader.setBackground(Color.WHITE);
 
-        JLabel chartTitle = new JLabel("Okupansi Harian (01–07 Des 2026)");
-        chartTitle.setFont(new Font("SansSerif", Font.BOLD, 20));
+        JLabel chartTitle = new JLabel(
+                "Okupansi Harian (01–07 Des 2026)"
+        );
+        chartTitle.setFont(
+                new Font("SansSerif", Font.BOLD, 20)
+        );
+        chartTitle.setForeground(TEXT);
 
         JLabel capacity = new JLabel("Kapasitas: 50 Kamar");
         capacity.setForeground(new Color(100, 97, 87));
@@ -275,23 +197,31 @@ public class LaporanPanel extends JPanel {
         content.add(chartPanel);
         content.add(Box.createVerticalStrut(25));
 
-        // REPORT TABLE
-
+        // TABEL LAPORAN
         JPanel tablePanel = new JPanel(new BorderLayout());
         tablePanel.setBackground(Color.WHITE);
         tablePanel.setBorder(new LineBorder(BORDER, 1, true));
-        tablePanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 310));
+        tablePanel.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 310)
+        );
 
         JPanel tableHeader = new JPanel(new BorderLayout());
         tableHeader.setBackground(Color.WHITE);
-        tableHeader.setBorder(new EmptyBorder(17, 20, 17, 20));
+        tableHeader.setBorder(
+                new EmptyBorder(17, 20, 17, 20)
+        );
 
         JLabel tableTitle = new JLabel(
                 "Ringkasan Laporan Pendapatan & Reservasi"
         );
-        tableTitle.setFont(new Font("SansSerif", Font.BOLD, 19));
+        tableTitle.setFont(
+                new Font("SansSerif", Font.BOLD, 19)
+        );
+        tableTitle.setForeground(TEXT);
 
-        JPanel tabs = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 0));
+        JPanel tabs = new JPanel(
+                new FlowLayout(FlowLayout.RIGHT, 5, 0)
+        );
         tabs.setBackground(new Color(247, 243, 236));
 
         pendapatanTab = new JButton("Laporan Pendapatan");
@@ -322,11 +252,16 @@ public class LaporanPanel extends JPanel {
 
         reportTable = new JTable();
         reportTable.setRowHeight(48);
-        reportTable.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        reportTable.setFont(
+                new Font("SansSerif", Font.PLAIN, 14)
+        );
         reportTable.setForeground(TEXT);
         reportTable.setGridColor(BORDER);
         reportTable.setShowVerticalLines(false);
-        reportTable.setSelectionBackground(new Color(250, 245, 230));
+        reportTable.setSelectionBackground(
+                new Color(250, 245, 230)
+        );
+        reportTable.setSelectionForeground(TEXT);
 
         showRevenueTable();
 
@@ -337,6 +272,7 @@ public class LaporanPanel extends JPanel {
 
         content.add(tablePanel);
 
+        // SCROLL HALAMAN
         JScrollPane pageScroll = new JScrollPane(content);
         pageScroll.setBorder(BorderFactory.createEmptyBorder());
         pageScroll.getVerticalScrollBar().setUnitIncrement(18);
@@ -347,31 +283,39 @@ public class LaporanPanel extends JPanel {
         return main;
     }
 
-
+    // KARTU STATISTIK
     private JPanel createStatCard(
             String title,
             String value,
             String description,
-            Color valueColor) {
+            Color valueColor
+    ) {
 
         JPanel card = new JPanel();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBackground(Color.WHITE);
+
         card.setBorder(new CompoundBorder(
                 new LineBorder(BORDER, 1, true),
                 new EmptyBorder(18, 20, 15, 15)
         ));
 
         JLabel heading = new JLabel(title);
-        heading.setFont(new Font("SansSerif", Font.BOLD, 13));
+        heading.setFont(
+                new Font("SansSerif", Font.BOLD, 13)
+        );
         heading.setForeground(new Color(90, 87, 77));
 
         JLabel number = new JLabel(value);
-        number.setFont(new Font("SansSerif", Font.BOLD, 29));
+        number.setFont(
+                new Font("SansSerif", Font.BOLD, 29)
+        );
         number.setForeground(valueColor);
 
         JLabel detail = new JLabel(description);
-        detail.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        detail.setFont(
+                new Font("SansSerif", Font.PLAIN, 12)
+        );
         detail.setForeground(GREEN);
 
         card.add(heading);
@@ -383,13 +327,16 @@ public class LaporanPanel extends JPanel {
         return card;
     }
 
-
+    // GRAFIK OKUPANSI
     private class OccupancyChart extends JPanel {
 
-        private final int[] values = {64, 70, 74, 82, 92, 84, 68};
+        private final int[] values = {
+                64, 70, 74, 82, 92, 84, 68
+        };
+
         private final String[] days = {
-            "01 Des", "02 Des", "03 Des", "04 Des",
-            "05 Des", "06 Des", "07 Des"
+                "01 Des", "02 Des", "03 Des",
+                "04 Des", "05 Des", "06 Des", "07 Des"
         };
 
         public OccupancyChart() {
@@ -402,6 +349,7 @@ public class LaporanPanel extends JPanel {
             super.paintComponent(g);
 
             Graphics2D g2 = (Graphics2D) g.create();
+
             g2.setRenderingHint(
                     RenderingHints.KEY_ANTIALIASING,
                     RenderingHints.VALUE_ANTIALIAS_ON
@@ -411,12 +359,14 @@ public class LaporanPanel extends JPanel {
             int height = getHeight();
 
             int chartHeight = height - 65;
-            int barWidth = Math.min(48, width / 15);
             int gap = width / 7;
+            int barWidth = Math.min(48, gap / 2);
 
             for (int i = 0; i < values.length; i++) {
 
-                int barHeight = chartHeight * values[i] / 100;
+                int barHeight =
+                        chartHeight * values[i] / 100;
+
                 int x = gap * i + gap / 2 - barWidth / 2;
                 int y = 35 + chartHeight - barHeight;
 
@@ -432,10 +382,11 @@ public class LaporanPanel extends JPanel {
                 );
 
                 g2.setColor(new Color(70, 68, 60));
-                g2.setFont(new Font("SansSerif", Font.PLAIN, 13));
+                g2.setFont(
+                        new Font("SansSerif", Font.PLAIN, 13)
+                );
 
                 String percentage = values[i] + "%";
-
                 FontMetrics fm = g2.getFontMetrics();
 
                 g2.drawString(
@@ -444,11 +395,14 @@ public class LaporanPanel extends JPanel {
                         y - 12
                 );
 
-                g2.setFont(new Font("SansSerif", Font.BOLD, 12));
+                g2.setFont(
+                        new Font("SansSerif", Font.BOLD, 12)
+                );
 
                 g2.drawString(
                         days[i],
-                        x - 3,
+                        x + (barWidth - g2.getFontMetrics()
+                                .stringWidth(days[i])) / 2,
                         height - 12
                 );
             }
@@ -457,94 +411,104 @@ public class LaporanPanel extends JPanel {
         }
     }
 
-
+    // TABEL PENDAPATAN
     private void showRevenueTable() {
 
         String[] columns = {
-            "Tipe Kamar",
-            "Reservasi",
-            "Malam Terjual",
-            "Okupansi",
-            "Pendapatan"
+                "Tipe Kamar",
+                "Reservasi",
+                "Malam Terjual",
+                "Okupansi",
+                "Pendapatan"
         };
 
         Object[][] data = {
-            {
-                "Superior Twin Room",
-                "44",
-                "86 malam",
-                "78%",
-                "Rp 45.150.000"
-            },
-            {
-                "Deluxe King Room",
-                "36",
-                "74 malam",
-                "79%",
-                "Rp 50.690.000"
-            },
-            {
-                "Executive Suite",
-                "14",
-                "26 malam",
-                "65%",
-                "Rp 52.810.000"
-            }
+                {
+                        "Superior Twin Room",
+                        "44",
+                        "86 malam",
+                        "78%",
+                        "Rp 45.150.000"
+                },
+                {
+                        "Deluxe King Room",
+                        "36",
+                        "74 malam",
+                        "79%",
+                        "Rp 50.690.000"
+                },
+                {
+                        "Executive Suite",
+                        "14",
+                        "26 malam",
+                        "65%",
+                        "Rp 52.810.000"
+                }
         };
 
         updateTable(columns, data);
     }
 
-
+    // TABEL RESERVASI
     private void showReservationTable() {
 
         String[] columns = {
-            "Kode Booking",
-            "Nama Tamu",
-            "Tipe Kamar",
-            "Tanggal",
-            "Status"
+                "Kode Booking",
+                "Nama Tamu",
+                "Tipe Kamar",
+                "Tanggal",
+                "Status"
         };
 
         Object[][] data = {
-            {
-                "SBI-2026-0841",
-                "Rina Kusuma",
-                "Deluxe King Room",
-                "08-10 Des 2026",
-                "Terkonfirmasi"
-            },
-            {
-                "SBI-2026-0838",
-                "Hendra Wijaya",
-                "Executive Suite",
-                "05-07 Des 2026",
-                "Menginap"
-            },
-            {
-                "SBI-2026-0835",
-                "Siti Rahmawati",
-                "Superior Twin",
-                "06-07 Des 2026",
-                "Selesai"
-            },
-            {
-                "SBI-2026-0832",
-                "Bagus Prakoso",
-                "Superior Twin",
-                "07-08 Des 2026",
-                "Dibatalkan"
-            }
+                {
+                        "SBI-2026-0841",
+                        "Rina Kusuma",
+                        "Deluxe King Room",
+                        "08-10 Des 2026",
+                        "Terkonfirmasi"
+                },
+                {
+                        "SBI-2026-0838",
+                        "Hendra Wijaya",
+                        "Executive Suite",
+                        "05-07 Des 2026",
+                        "Menginap"
+                },
+                {
+                        "SBI-2026-0835",
+                        "Siti Rahmawati",
+                        "Superior Twin",
+                        "06-07 Des 2026",
+                        "Selesai"
+                },
+                {
+                        "SBI-2026-0832",
+                        "Bagus Prakoso",
+                        "Superior Twin",
+                        "07-08 Des 2026",
+                        "Dibatalkan"
+                }
         };
 
         updateTable(columns, data);
     }
 
-    private void updateTable(String[] columns, Object[][] data) {
+    // UPDATE TABEL
+    private void updateTable(
+            String[] columns,
+            Object[][] data
+    ) {
 
-        DefaultTableModel model = new DefaultTableModel(data, columns) {
+        DefaultTableModel model = new DefaultTableModel(
+                data,
+                columns
+        ) {
             @Override
-            public boolean isCellEditable(int row, int column) {
+            public boolean isCellEditable(
+                    int row,
+                    int column
+            ) {
                 return false;
             }
         };
@@ -568,43 +532,79 @@ public class LaporanPanel extends JPanel {
         );
     }
 
+    // STYLE COMBOBOX
     private void styleCombo(JComboBox<String> combo) {
-        combo.setFont(new Font("SansSerif", Font.PLAIN, 13));
+
+        combo.setFont(
+                new Font("SansSerif", Font.PLAIN, 13)
+        );
+
         combo.setBackground(Color.WHITE);
         combo.setForeground(TEXT);
         combo.setPreferredSize(new Dimension(190, 42));
     }
 
-    private void styleButton(JButton button, boolean primary) {
+    // STYLE BUTTON
+    private void styleButton(
+            JButton button,
+            boolean primary
+    ) {
 
-        button.setFont(new Font("SansSerif", Font.BOLD, 13));
+        button.setFont(
+                new Font("SansSerif", Font.BOLD, 13)
+        );
+
         button.setPreferredSize(new Dimension(140, 42));
         button.setFocusPainted(false);
-        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        button.setCursor(
+                new Cursor(Cursor.HAND_CURSOR)
+        );
 
         if (primary) {
             button.setBackground(DARK);
-            button.setForeground(new Color(235, 195, 55));
-            button.setBorder(new LineBorder(GOLD, 1, true));
+            button.setForeground(
+                    new Color(235, 195, 55)
+            );
+            button.setBorder(
+                    new LineBorder(GOLD, 1, true)
+            );
         } else {
             button.setBackground(Color.WHITE);
             button.setForeground(TEXT);
-            button.setBorder(new LineBorder(BORDER, 1, true));
+            button.setBorder(
+                    new LineBorder(BORDER, 1, true)
+            );
         }
     }
 
-    private void styleTab(JButton button, boolean selected) {
+    // STYLE TAB
+    private void styleTab(
+            JButton button,
+            boolean selected
+    ) {
 
-        button.setFont(new Font("SansSerif", Font.BOLD, 12));
+        button.setFont(
+                new Font("SansSerif", Font.BOLD, 12)
+        );
+
         button.setFocusPainted(false);
-        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        button.setBorder(new EmptyBorder(8, 12, 8, 12));
+        button.setCursor(
+                new Cursor(Cursor.HAND_CURSOR)
+        );
+
+        button.setBorder(
+                new EmptyBorder(8, 12, 8, 12)
+        );
 
         if (selected) {
             button.setBackground(DARK);
-            button.setForeground(new Color(235, 195, 55));
+            button.setForeground(
+                    new Color(235, 195, 55)
+            );
         } else {
-            button.setBackground(new Color(247, 243, 236));
+            button.setBackground(
+                    new Color(247, 243, 236)
+            );
             button.setForeground(TEXT);
         }
     }

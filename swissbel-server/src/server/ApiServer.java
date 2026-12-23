@@ -3,7 +3,9 @@ package server;
 import com.google.gson.Gson;
 import com.sun.net.httpserver.HttpServer;
 import config.Database;
+import dao.KamarDao;
 import dao.TamuDao;
+import model.Kamar;
 import model.Tamu;
 
 import java.io.IOException;
@@ -16,10 +18,15 @@ import java.sql.Connection;
 import java.util.List;
 
 public class ApiServer {
+    private static class StatusPayload {
+        String status;
+    }
+
     public static void main(String[] args) throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
         Gson gson = new Gson();
         TamuDao tamuDao = new TamuDao();
+        KamarDao kamarDao = new KamarDao();
 
         server.createContext("/api/tamu", exchange -> {
             String method = exchange.getRequestMethod();
@@ -37,12 +44,45 @@ public class ApiServer {
                     sendJson(exchange, 405, "{\"error\":\"Method not allowed\"}");
                 }
             } catch (Exception ex) {
-                sendJson(exchange, 500, "{\"error\":\"" + ex.getMessage().replace("\"", "'") + "\"}");
+                sendJson(exchange, 500, "{\"error\":\"" + safeError(ex) + "\"}");
+            }
+        });
+
+        server.createContext("/api/kamar", exchange -> {
+            String method = exchange.getRequestMethod();
+            String path = exchange.getRequestURI().getPath();
+            try (Connection conn = Database.getConnection()) {
+                if ("GET".equalsIgnoreCase(method) && "/api/kamar".equals(path)) {
+                    List<Kamar> rows = kamarDao.findAll(conn);
+                    sendJson(exchange, 200, gson.toJson(rows));
+                } else if ("PUT".equalsIgnoreCase(method) && path.matches("/api/kamar/\\d+/status")) {
+                    String[] parts = path.split("/");
+                    int idKamar = Integer.parseInt(parts[3]);
+                    StatusPayload payload = gson.fromJson(
+                        new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8),
+                        StatusPayload.class
+                    );
+                    if (payload == null || payload.status == null || payload.status.isBlank()) {
+                        sendJson(exchange, 400, "{\"error\":\"Status wajib diisi\"}");
+                        return;
+                    }
+                    kamarDao.updateStatus(conn, idKamar, payload.status.trim());
+                    sendJson(exchange, 200, "{\"ok\":true}");
+                } else {
+                    sendJson(exchange, 404, "{\"error\":\"Endpoint kamar tidak ditemukan\"}");
+                }
+            } catch (Exception ex) {
+                sendJson(exchange, 500, "{\"error\":\"" + safeError(ex) + "\"}");
             }
         });
 
         server.start();
         System.out.println("ApiServer berjalan di http://localhost:8080/api");
+    }
+
+    private static String safeError(Exception ex) {
+        String msg = ex.getMessage();
+        return msg == null ? ex.getClass().getSimpleName() : msg.replace("\"", "'");
     }
 
     private static String extractParam(String rawQuery, String key) {

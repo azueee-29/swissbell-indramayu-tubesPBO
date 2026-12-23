@@ -1,4 +1,3 @@
-
 package view.tamu;
 
 import api.TamuApiClient;
@@ -23,7 +22,7 @@ public class ManajemenTamuPanel extends JPanel {
     private final JTextField txtSearch = new JTextField(24);
     private final JLabel lblTotalTamu = new JLabel("0");
     private final JLabel lblDetailNama = new JLabel("Pilih tamu");
-    private final JLabel lblDetailInfo = new JLabel("Klik baris tamu untuk melihat ringkasan data.");
+    private final JTextArea txtDetailInfo = new JTextArea("Klik baris tamu untuk melihat ringkasan dan riwayat menginap.");
     private final JButton btnRefresh;
     private final JButton btnAdd;
     private final JButton btnEdit;
@@ -41,7 +40,7 @@ public class ManajemenTamuPanel extends JPanel {
         setBackground(new Color(0xF9, 0xF5, 0xEE));
         setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
 
-        // Bagian: Header & Baris Pencarian
+        // Header & Filter
         JPanel topWrap = new JPanel();
         topWrap.setOpaque(false);
         topWrap.setLayout(new BoxLayout(topWrap, BoxLayout.Y_AXIS));
@@ -104,7 +103,7 @@ public class ManajemenTamuPanel extends JPanel {
         topWrap.add(filterRow);
         add(topWrap, BorderLayout.NORTH);
 
-        // Bagian: Tabel Utama Tamu
+        // Tabel Tamu
         model = new DefaultTableModel(
             new String[]{"Nama Tamu", "Jenis Kelamin", "NIK", "No. Telepon", "Email", "Total Menginap"}, 0
         ) {
@@ -114,7 +113,7 @@ public class ManajemenTamuPanel extends JPanel {
         table.setRowHeight(40);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) updateDetailCard();
+            if (!e.getValueIsAdjusting()) updateDetailCardAsync();
         });
         table.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override public void mouseClicked(java.awt.event.MouseEvent e) {
@@ -128,25 +127,33 @@ public class ManajemenTamuPanel extends JPanel {
         tableCard.add(new JScrollPane(table), BorderLayout.CENTER);
         add(tableCard, BorderLayout.CENTER);
 
-        // Bagian: Panel Ringkasan Detail Tamu (Samping Kanan)
+        // Panel Ringkasan & Riwayat
         JPanel detailCard = SwissBelTheme.createCard();
-        detailCard.setLayout(new BoxLayout(detailCard, BoxLayout.Y_AXIS));
+        detailCard.setLayout(new BorderLayout(0, 8));
         detailCard.setBackground(Color.WHITE);
-        detailCard.setPreferredSize(new Dimension(260, 0));
+        detailCard.setPreferredSize(new Dimension(290, 0));
         detailCard.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
-        JLabel detailHeading = new JLabel("Ringkasan Tamu");
+        JPanel detailHeader = new JPanel();
+        detailHeader.setOpaque(false);
+        detailHeader.setLayout(new BoxLayout(detailHeader, BoxLayout.Y_AXIS));
+        JLabel detailHeading = new JLabel("Ringkasan & Riwayat Tamu");
         detailHeading.setFont(new Font("SansSerif", Font.BOLD, 15));
         lblDetailNama.setFont(new Font("SansSerif", Font.BOLD, 14));
         lblDetailNama.setForeground(new Color(0x18, 0x18, 0x1B));
-        lblDetailInfo.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        lblDetailInfo.setForeground(new Color(0x52, 0x52, 0x5B));
+        detailHeader.add(detailHeading);
+        detailHeader.add(Box.createVerticalStrut(8));
+        detailHeader.add(lblDetailNama);
 
-        detailCard.add(detailHeading);
-        detailCard.add(Box.createVerticalStrut(10));
-        detailCard.add(lblDetailNama);
-        detailCard.add(Box.createVerticalStrut(6));
-        detailCard.add(lblDetailInfo);
+        txtDetailInfo.setEditable(false);
+        txtDetailInfo.setLineWrap(true);
+        txtDetailInfo.setWrapStyleWord(true);
+        txtDetailInfo.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        txtDetailInfo.setForeground(new Color(0x52, 0x52, 0x5B));
+        txtDetailInfo.setBackground(Color.WHITE);
+
+        detailCard.add(detailHeader, BorderLayout.NORTH);
+        detailCard.add(new JScrollPane(txtDetailInfo), BorderLayout.CENTER);
         add(detailCard, BorderLayout.EAST);
 
         refreshTamuAsync();
@@ -159,17 +166,18 @@ public class ManajemenTamuPanel extends JPanel {
         btnDelete.setEnabled(enabled);
     }
 
-    // Bagian: Read (Asynchronous via SwingWorker)
+    // Read
     public void refreshTamuAsync() {
         setActionsEnabled(false);
         String oldText = btnRefresh.getText();
         btnRefresh.setText("Memuat...");
+        final String querySnapshot = txtSearch.getText().trim();
 
         new SwingWorker<List<Tamu>, Void>() {
             @Override
             protected List<Tamu> doInBackground() throws Exception {
                 if (apiClient == null) return List.of();
-                List<Tamu> list = invokeGetAllTamu();
+                List<Tamu> list = invokeGetAllTamu(querySnapshot);
                 return list != null ? list : List.of();
             }
 
@@ -180,7 +188,11 @@ public class ManajemenTamuPanel extends JPanel {
                     cache.addAll(get());
                     renderTable();
                 } catch (Exception ex) {
-                    JOptionPane.showMessageDialog(ManajemenTamuPanel.this, "Gagal memuat tamu: " + ex.getMessage());
+                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                    JOptionPane.showMessageDialog(
+                        ManajemenTamuPanel.this,
+                        "Gagal memuat tamu: " + cause.getMessage()
+                    );
                 } finally {
                     btnRefresh.setText(oldText);
                     setActionsEnabled(true);
@@ -221,38 +233,75 @@ public class ManajemenTamuPanel extends JPanel {
             }
         }
         lblTotalTamu.setText("Total: " + filteredCache.size() + " tamu");
-        updateDetailCard();
+        updateDetailCardAsync();
     }
 
-    private void updateDetailCard() {
+    private void updateDetailCardAsync() {
         int r = table.getSelectedRow();
         if (r < 0 || r >= filteredCache.size()) {
             lblDetailNama.setText("Pilih tamu");
-            lblDetailInfo.setText("<html>Klik baris tamu untuk melihat ringkasan data.</html>");
+            txtDetailInfo.setText("Klik baris tamu untuk melihat ringkasan dan riwayat menginap.");
             return;
         }
         Tamu t = filteredCache.get(r);
         lblDetailNama.setText(safeStr(t.getNamaLengkap()));
-        lblDetailInfo.setText(
-            "<html>"
-            + "<b>Jenis Kelamin:</b> " + normalizeGenderLabel(t.getJenisKelamin()) + "<br><br>"
-            + "<b>NIK:</b> " + safeStr(t.getNik()) + "<br><br>"
-            + "<b>Telepon:</b> " + safeStr(t.getNoTelp()) + "<br><br>"
-            + "<b>Email:</b> " + safeStr(t.getEmail()) + "<br><br>"
-            + "<b>Alamat:</b> " + safeStr(t.getAlamat()) + "<br><br>"
-            + "<b>Riwayat:</b> " + t.getTotalMenginap() + "x Menginap"
-            + "</html>"
-        );
+
+        String baseInfo =
+            "Jenis Kelamin : " + normalizeGenderLabel(t.getJenisKelamin()) + "\n"
+            + "NIK           : " + safeStr(t.getNik()) + "\n"
+            + "Telepon       : " + safeStr(t.getNoTelp()) + "\n"
+            + "Email         : " + safeStr(t.getEmail()) + "\n"
+            + "Alamat        : " + safeStr(t.getAlamat()) + "\n"
+            + "Total Menginap: " + t.getTotalMenginap() + "x\n\n"
+            + "Riwayat Menginap:\n";
+
+        txtDetailInfo.setText(baseInfo + "Memuat riwayat...");
+
+        new SwingWorker<String, Void>() {
+            @Override
+            protected String doInBackground() {
+                return loadRiwayatText(t.getIdTamu());
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    if (table.getSelectedRow() == r) {
+                        txtDetailInfo.setText(baseInfo + get());
+                    }
+                } catch (Exception ignored) {
+                    txtDetailInfo.setText(baseInfo + "- Tidak dapat memuat riwayat.");
+                }
+            }
+        }.execute();
     }
 
-    // Bagian: Create
+    private String loadRiwayatText(int idTamu) {
+        if (apiClient == null || idTamu <= 0) return "- Belum ada riwayat.";
+        try {
+            Method m = apiClient.getClass().getMethod("getRiwayat", int.class);
+            Object res = m.invoke(apiClient, idTamu);
+            if (!(res instanceof List<?> list) || list.isEmpty()) {
+                return "- Belum ada riwayat menginap.";
+            }
+            StringBuilder sb = new StringBuilder();
+            for (Object item : list) {
+                sb.append("- ").append(item).append("\n");
+            }
+            return sb.toString().trim();
+        } catch (Exception ex) {
+            return "- Riwayat belum tersedia.";
+        }
+    }
+
+    // Create
     private void addTamuDialog() {
         Tamu form = openTamuForm(null);
         if (form == null) return;
         saveTamuAsync(form, false);
     }
 
-    // Bagian: Update
+    // Update
     private void editSelectedTamu() {
         int r = table.getSelectedRow();
         if (r < 0 || r >= filteredCache.size()) {
@@ -265,7 +314,7 @@ public class ManajemenTamuPanel extends JPanel {
         saveTamuAsync(updated, true);
     }
 
-    // Bagian: Delete
+    // Delete
     private void deleteSelectedTamu() {
         int r = table.getSelectedRow();
         if (r < 0 || r >= filteredCache.size()) {
@@ -291,7 +340,8 @@ public class ManajemenTamuPanel extends JPanel {
                     if (apiClient == null) return true;
                     return invokeDeleteTamu(target);
                 } catch (Exception ex) {
-                    errorMsg = ex.getMessage();
+                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                    errorMsg = cause.getMessage();
                     return false;
                 }
             }
@@ -315,7 +365,7 @@ public class ManajemenTamuPanel extends JPanel {
         }.execute();
     }
 
-    // Bagian: Simpan Create / Update (Asynchronous)
+    // Save Create / Update
     private void saveTamuAsync(Tamu tamu, boolean isEdit) {
         setActionsEnabled(false);
         new SwingWorker<Boolean, Void>() {
@@ -327,7 +377,8 @@ public class ManajemenTamuPanel extends JPanel {
                     if (apiClient == null) return true;
                     return isEdit ? invokeUpdateTamu(tamu) : invokeCreateTamu(tamu);
                 } catch (Exception ex) {
-                    errorMsg = ex.getMessage();
+                    Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+                    errorMsg = cause.getMessage();
                     return false;
                 }
             }
@@ -363,7 +414,7 @@ public class ManajemenTamuPanel extends JPanel {
         }.execute();
     }
 
-    // Bagian: Form Dialog Tambah / Edit Tamu
+    // Form Dialog
     private Tamu openTamuForm(Tamu existing) {
         Window owner = SwingUtilities.getWindowAncestor(this);
         JDialog dialog = new JDialog(owner, existing == null ? "Input Data Tamu" : "Edit Data Tamu", Dialog.ModalityType.APPLICATION_MODAL);
@@ -440,7 +491,7 @@ public class ManajemenTamuPanel extends JPanel {
         form.add(comp, gbc);
     }
 
-    // Bagian: Helper & Kompatibilitas API Client
+    // Helpers
     private Tamu copyTamu(Tamu src) {
         Tamu copy = new Tamu();
         copy.setIdTamu(src.getIdTamu());
@@ -472,46 +523,57 @@ public class ManajemenTamuPanel extends JPanel {
     }
 
     @SuppressWarnings("unchecked")
-    private List<Tamu> invokeGetAllTamu() throws Exception {
-        for (String name : new String[]{"getAllTamu", "getAll"}) {
-            try {
-                Method m = apiClient.getClass().getMethod(name);
-                return (List<Tamu>) m.invoke(apiClient);
-            } catch (NoSuchMethodException ignored) {}
-        }
-        throw new NoSuchMethodException("Method getAllTamu/getAll tidak ditemukan di TamuApiClient");
+    private List<Tamu> invokeGetAllTamu(String query) throws Exception {
+        try {
+            Method m = apiClient.getClass().getMethod("getAll", String.class);
+            return (List<Tamu>) m.invoke(apiClient, query);
+        } catch (NoSuchMethodException ignored) {}
+        try {
+            Method m = apiClient.getClass().getMethod("getAllTamu");
+            return (List<Tamu>) m.invoke(apiClient);
+        } catch (NoSuchMethodException ignored) {}
+        Method m = apiClient.getClass().getMethod("getAll");
+        return (List<Tamu>) m.invoke(apiClient);
     }
 
     private boolean invokeCreateTamu(Tamu t) throws Exception {
-        for (String name : new String[]{"createTamu", "create", "addTamu"}) {
-            try {
-                Method m = apiClient.getClass().getMethod(name, Tamu.class);
-                Object res = m.invoke(apiClient, t);
-                return !(res instanceof Boolean) || (Boolean) res;
-            } catch (NoSuchMethodException ignored) {}
-        }
-        throw new NoSuchMethodException("Method createTamu/create tidak ditemukan di TamuApiClient");
+        try {
+            Method m = apiClient.getClass().getMethod("create", Tamu.class);
+            Object res = m.invoke(apiClient, t);
+            if (res instanceof Tamu created) {
+                t.setIdTamu(created.getIdTamu());
+                return true;
+            }
+            return !(res instanceof Boolean) || (Boolean) res;
+        } catch (NoSuchMethodException ignored) {}
+        Method m = apiClient.getClass().getMethod("createTamu", Tamu.class);
+        Object res = m.invoke(apiClient, t);
+        return !(res instanceof Boolean) || (Boolean) res;
     }
 
     private boolean invokeUpdateTamu(Tamu t) throws Exception {
-        for (String name : new String[]{"updateTamu", "update"}) {
-            try {
-                Method m = apiClient.getClass().getMethod(name, Tamu.class);
-                Object res = m.invoke(apiClient, t);
-                return !(res instanceof Boolean) || (Boolean) res;
-            } catch (NoSuchMethodException ignored) {}
-        }
-        throw new NoSuchMethodException("Method updateTamu/update tidak ditemukan di TamuApiClient");
+        try {
+            Method m = apiClient.getClass().getMethod("update", int.class, Tamu.class);
+            Object res = m.invoke(apiClient, t.getIdTamu(), t);
+            if (res instanceof Tamu updated) {
+                t.setIdTamu(updated.getIdTamu());
+                return true;
+            }
+            return !(res instanceof Boolean) || (Boolean) res;
+        } catch (NoSuchMethodException ignored) {}
+        Method m = apiClient.getClass().getMethod("updateTamu", Tamu.class);
+        Object res = m.invoke(apiClient, t);
+        return !(res instanceof Boolean) || (Boolean) res;
     }
 
     private boolean invokeDeleteTamu(Tamu t) throws Exception {
-        for (String name : new String[]{"deleteTamu", "delete"}) {
+        for (String name : new String[]{"delete", "deleteTamu"}) {
             try {
                 Method m = apiClient.getClass().getMethod(name, int.class);
                 Object res = m.invoke(apiClient, t.getIdTamu());
                 return !(res instanceof Boolean) || (Boolean) res;
             } catch (NoSuchMethodException ignored) {}
         }
-        throw new NoSuchMethodException("Method deleteTamu/delete tidak ditemukan di TamuApiClient");
+        throw new UnsupportedOperationException("Endpoint/method delete belum tersedia di TamuApiClient.");
     }
 }
